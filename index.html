@@ -10,6 +10,8 @@
 <meta name="theme-color" content="#160e09">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>焙煎ステージ｜TAKIBIST</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap">
 <style>
 :root{
   --bg:#160e09; --bg2:#22160e; --line:#3a281b; --cream:#f3e6d3; --muted:#b39b82;
@@ -32,6 +34,16 @@ button{cursor:pointer}
 #main{flex:1;display:flex;align-items:center;justify-content:center;gap:4vw;min-height:0}
 #drum-wrap{position:relative;width:min(44vw,58vh);aspect-ratio:400/490}
 #drum-wrap svg{width:100%;height:100%;display:block;overflow:visible}
+#retro{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;display:none}
+body.retro #retro{display:block}
+body.retro #drum-wrap svg{visibility:hidden}
+body.retro #stage{background:radial-gradient(ellipse at 30% 60%, #1f1530 0%, #0d0a14 65%)}
+body.retro #rpm-big, body.retro .chip .v, body.retro #now-title, body.retro #roast-timer b{font-family:"DotGothic16","Osaka-Mono",monospace;font-weight:400;letter-spacing:.02em}
+body.retro #rpm-big{color:#ffd27a;text-shadow:0 0 18px rgba(255,140,40,.35)}
+body.retro .chip{border-radius:0;border:2px solid #4a3a60;background:#161022}
+body.retro #now-tag{border-radius:0}
+body.retro #prog{border-radius:0;height:6px}
+body.retro #prog i{background:repeating-linear-gradient(90deg,#ff8a3a 0 6px,transparent 6px 8px)}
 #pulse{transform-origin:200px 200px}
 #info{flex:1;max-width:560px;display:flex;flex-direction:column;gap:2.2vh}
 .lab{font-size:15px;color:var(--muted);letter-spacing:.08em}
@@ -133,6 +145,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--ember)}
   </div>
   <div id="main">
     <div id="drum-wrap">
+      <canvas id="retro" width="100" height="123"></canvas>
       <svg viewBox="0 0 400 490" aria-hidden="true">
         <defs>
           <radialGradient id="glow" cx="50%" cy="50%" r="50%">
@@ -249,6 +262,8 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--ember)}
   <div id="lib"></div>
 
   <h2>設定</h2>
+  <div class="set"><span>見た目</span><select id="s-theme"><option value="real">リアル</option><option value="retro">レトロ（ドット）</option></select></div>
+  <div class="set"><span>炎を音の強弱で動かす</span><input type="checkbox" id="s-meter"></div>
   <div class="set"><span>羽根の枚数</span><select id="s-blades"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></div>
   <div class="set"><span>曲の合わせ方</span><select id="s-mode">
     <option value="auto">自動（同じ・半分・2倍）</option><option value="same">豆の音と同じ</option><option value="half">豆の音の半分</option><option value="double">豆の音の2倍</option></select></div>
@@ -269,7 +284,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--ember)}
 'use strict';
 const $ = id => document.getElementById(id);
 const CFG_KEY = 'roast-stage-v1';
-const DEF = {blades:3, mode:'auto', stretch:8, fade:6, vol:0.85, auto:0, change:true, duck:true, timer:true,
+const DEF = {theme:'real', meter:true, blades:3, mode:'auto', stretch:8, fade:6, vol:0.85, auto:0, change:true, duck:true, timer:true,
   guide:'このBGMは、焙煎ドラムの回転（豆の音）に合わせて、速さを変えて流しています。'};
 let cfg = DEF;
 try{ cfg = Object.assign({}, DEF, JSON.parse(localStorage.getItem(CFG_KEY)||'{}')); }catch(e){}
@@ -457,7 +472,7 @@ function fit(t){
 const kLabel = k => k===1 ? '音と同じ' : k===0.5 ? '音の半分' : '音の2倍';
 
 /* ---------- 再生（2台のデッキでクロスフェード） ---------- */
-let actx = null, master = null, duck = null;
+let actx = null, master = null, duck = null, mix = null, analyser = null, freq = null;
 const decks = [];
 let cur = -1, curTrack = null, playing = false, transitioning = false;
 const history = [];
@@ -470,11 +485,17 @@ function ensureAudio(){
   try{ if(navigator.audioSession) navigator.audioSession.type = 'playback'; }catch(e){}
   master = actx.createGain(); master.gain.value = cfg.vol; master.connect(actx.destination);
   duck = actx.createGain(); duck.gain.value = 1; duck.connect(master);
+  // 2台のデッキをまとめる → 音の強弱を測る（音量つまみや測定中の音量下げの影響を受けない位置）
+  mix = actx.createGain(); mix.gain.value = 1; mix.connect(duck);
+  analyser = actx.createAnalyser(); analyser.fftSize = 2048; analyser.smoothingTimeConstant = 0.5;
+  mix.connect(analyser);
+  const sink = actx.createGain(); sink.gain.value = 0; analyser.connect(sink); sink.connect(actx.destination);
+  freq = new Uint8Array(analyser.frequencyBinCount);
   for(let i=0;i<2;i++){
     const el = new Audio(); el.preload = 'auto'; el.playsInline = true; el.setAttribute('playsinline','');
     el.preservesPitch = true; el.webkitPreservesPitch = true; el.mozPreservesPitch = true;
     const src = actx.createMediaElementSource(el), g = actx.createGain(); g.gain.value = 0;
-    src.connect(g); g.connect(duck);
+    src.connect(g); g.connect(mix);
     const dk = {el, g, url:null, track:null, rate:1};
     el.addEventListener('ended', ()=>{ if(decks.indexOf(dk) === cur && playing) next(); });
     decks.push(dk);
@@ -750,21 +771,56 @@ const embers = Array.from({length:9}, (_,i)=>{
 });
 function resetEmber(m){ m.x = 200 + (Math.random()-0.5)*90; m.y = 440; m.v = 25 + Math.random()*30; m.life = 0; m.max = 1.6 + Math.random()*1.6; m.dx = (Math.random()-0.5)*18; }
 embers.forEach(resetEmber);
+/* 音の強弱（昔のオーディオのレベルメーターのように）
+   40Hz〜12kHzを11の帯に分けて、それぞれの強さを0〜1で出す。
+   すぐ伸びて、ゆっくり縮む。曲ごとの音量の差は、帯ごとの最大値で自動的にならす。 */
+const NB = 11;
+const LV = new Float32Array(NB).fill(0.55), PK = new Float32Array(NB).fill(0.55), RMAX = new Float32Array(NB).fill(60);
+const BAND_EDGES = Array.from({length:NB+1}, (_,i)=> 40*Math.pow(12000/40, i/NB));
+function audioLevels(t, dt, active){
+  const ka = 1 - Math.exp(-dt/0.035), kr = 1 - Math.exp(-dt/0.22), dm = Math.exp(-dt/5);
+  let ok = active && cfg.meter && analyser;
+  if(ok){
+    analyser.getByteFrequencyData(freq);
+    const hz = actx.sampleRate / analyser.fftSize;
+    for(let i=0;i<NB;i++){
+      const a = Math.max(1, Math.floor(BAND_EDGES[i]/hz)), b = Math.max(a+1, Math.ceil(BAND_EDGES[i+1]/hz));
+      let sum = 0; for(let k=a;k<b && k<freq.length;k++) sum += freq[k];
+      const raw = sum/(b-a);
+      RMAX[i] = Math.max(raw, RMAX[i]*dm, 50);
+      const x = Math.max(0, Math.min(1, (raw - RMAX[i]*0.35) / (RMAX[i]*0.65)));
+      LV[i] += (x - LV[i]) * (x > LV[i] ? ka : kr);
+    }
+  } else {
+    for(let i=0;i<NB;i++){
+      const x = 0.55 + 0.12*Math.sin(t*(2.1+i*0.37) + i*1.7) + 0.06*Math.sin(t*(5.3+i*0.5) + i);
+      LV[i] += (x - LV[i]) * kr;
+    }
+  }
+  for(let i=0;i<NB;i++) PK[i] = Math.max(LV[i], PK[i] - dt*0.45);
+  return LV;
+}
+const avgLv = (a,b) => { let s=0; for(let i=a;i<=b;i++) s += LV[i]; return s/(b-a+1); };
+
 function drawFire(t, dt, pulse){
-  const boost = 1 + 0.07*pulse;
+  const boost = 1 + 0.04*pulse;
+  // 炎ごとに受けもつ音の帯：真ん中＝低音（キック）、内側＝中音、外側＝高音
+  const FL_LV = [avgLv(5,6), avgLv(8,10), avgLv(2,3), avgLv(3,4), avgLv(0,1)];
+  const allLv = avgLv(0, NB-1);
   FL.forEach((f,i)=>{
-    const h = f.h*boost*(1 + 0.13*Math.sin(t*3.1+f.p) + 0.07*Math.sin(t*7.3+f.p*2) + 0.04*Math.sin(t*13+f.p));
+    const m = 0.4 + 1.1*FL_LV[i];
+    const h = f.h*boost*m*(1 + 0.08*Math.sin(t*3.1+f.p) + 0.05*Math.sin(t*7.3+f.p*2) + 0.03*Math.sin(t*13+f.p));
     const sw = 7*Math.sin(t*2.3+f.p) + 3*Math.sin(t*5.7+f.p*1.3);
     const w = f.w*(1 + 0.05*Math.sin(t*4.4+f.p));
     flOutEls[i].setAttribute('d', flameD(f.x, w, h, sw));
   });
   FLI.forEach((f,i)=>{
-    const h = f.h*boost*(1 + 0.16*Math.sin(t*4.2+f.p) + 0.08*Math.sin(t*9.1+f.p));
+    const h = f.h*boost*(0.45 + 1.0*allLv)*(1 + 0.12*Math.sin(t*4.2+f.p) + 0.06*Math.sin(t*9.1+f.p));
     const sw = 5*Math.sin(t*2.9+f.p);
     flInEls[i].setAttribute('d', flameD(f.x, f.w, h, sw));
   });
   const fl = 0.85 + 0.1*Math.sin(t*6.1) + 0.05*Math.sin(t*15.3);
-  $('fire-glow').setAttribute('opacity', (fl*(0.9+0.15*pulse)).toFixed(3));
+  $('fire-glow').setAttribute('opacity', (fl*(0.55+0.7*allLv)).toFixed(3));
   $('drum-lit').setAttribute('opacity', (0.32 + 0.12*Math.sin(t*5.3) + 0.06*Math.sin(t*11.7) + 0.12*pulse).toFixed(3));
   embers.forEach(m=>{
     if(m.delay > 0){ m.delay -= dt; m.e.setAttribute('r', 0); return; }
@@ -774,6 +830,105 @@ function drawFire(t, dt, pulse){
     m.e.setAttribute('cx', m.x.toFixed(1)); m.e.setAttribute('cy', m.y.toFixed(1));
     m.e.setAttribute('r', (1.8*(1-k)+0.4).toFixed(2)); m.e.setAttribute('opacity', (1-k).toFixed(2));
   });
+}
+
+/* ===== レトロ（ドット）版：100×123ドットのキャンバスに描いて拡大する ===== */
+const rc = $('retro').getContext('2d');
+const PX = 4;                                   // SVGの4単位＝1ドット
+const NOTE_SPR = ['..##.','..#.#','..#..','..#..','.##..','###..','.#...'];
+const rEmb = Array.from({length:7}, ()=>({x:0,y:0,v:0,life:9,max:1}));
+const rNotes = [];
+let rLastBeat = null;
+function px(x,y,c){ rc.fillStyle = c; rc.fillRect(Math.round(x), Math.round(y), 1, 1); }
+function line(x0,y0,x1,y1,c){
+  x0=Math.round(x0); y0=Math.round(y0); x1=Math.round(x1); y1=Math.round(y1);
+  const dx=Math.abs(x1-x0), dy=-Math.abs(y1-y0), sx=x0<x1?1:-1, sy=y0<y1?1:-1; let e=dx+dy;
+  rc.fillStyle = c;
+  for(;;){ rc.fillRect(x0,y0,1,1); if(x0===x1&&y0===y1) break; const e2=2*e; if(e2>=dy){e+=dy;x0+=sx;} if(e2<=dx){e+=dx;y0+=sy;} }
+}
+function ring(cx,cy,r0,r1,c, a0, a1){
+  rc.fillStyle = c;
+  for(let y=Math.floor(cy-r1-1); y<=cy+r1+1; y++) for(let x=Math.floor(cx-r1-1); x<=cx+r1+1; x++){
+    const d = Math.hypot(x+0.5-cx, y+0.5-cy);
+    if(d >= r0 && d < r1){
+      if(a0 != null){ let a = Math.atan2(y+0.5-cy, x+0.5-cx)*180/Math.PI; if(a<0) a+=360; if(a < a0 || a > a1) continue; }
+      rc.fillRect(x,y,1,1);
+    }
+  }
+}
+const R_BEAN = ['#b0703c','#c4844c','#9a5c30','#a8683a','#8c5228'];
+const FIRE_COLS = ['#b82a1a','#b82a1a','#e0441c','#f0641e','#f0641e','#ff8c28','#ffaa32','#ffc84a','#ffe08a','#fff2c0'];
+function drawRetro(t, dt, beats, playingNow, pulse){
+  rc.clearRect(0,0,100,123);
+  const cx = 50, cy = 50;
+  // 拍で光る輪
+  if(playingNow && pulse > 0.15){ rc.globalAlpha = pulse*0.55; ring(cx,cy,38.5,41,'#ff8a3a'); rc.globalAlpha = 1; }
+  // ---- 炎＝レベルメーター（11本のバー＋ピークの点）----
+  const baseY = 114, segH = 2, gap = 1, nSeg = 10, colW = 4, x0 = 50 - (NB*colW + (NB-1))/2;
+  for(let i=0;i<NB;i++){
+    const shape = 0.62 + 0.38*Math.cos((i-(NB-1)/2)/(NB/2)*Math.PI/2);   // 真ん中ほど高い＝炎の形
+    const lv = Math.min(1, LV[i]*shape*1.15), pk = Math.min(1, PK[i]*shape*1.15);
+    const n = Math.round(lv*nSeg), np = Math.min(nSeg-1, Math.round(pk*nSeg));
+    const x = Math.round(x0 + i*(colW+1));
+    for(let k=0;k<n;k++){
+      rc.fillStyle = FIRE_COLS[k];
+      rc.fillRect(x, baseY - (k+1)*(segH+gap) + gap, colW, segH);
+    }
+    if(np >= n && np > 0){ rc.fillStyle = '#fff6d8'; rc.fillRect(x, baseY - (np+1)*(segH+gap) + gap, colW, 1); }
+  }
+  // 薪
+  rc.fillStyle = '#6b4529'; rc.fillRect(22,115,56,3); rc.fillStyle = '#5a3a22'; rc.fillRect(25,118,50,3);
+  rc.fillStyle = '#a8774d'; rc.fillRect(21,115,2,3); rc.fillRect(77,115,2,3); rc.fillRect(24,118,2,3); rc.fillRect(74,118,2,3);
+  rc.fillStyle = '#ff7a2a'; rc.globalAlpha = 0.55 + 0.3*Math.sin(t*7); rc.fillRect(36,114,28,1); rc.globalAlpha = 1;
+  // 火の粉（1ドット）
+  for(const m of rEmb){
+    m.life += dt;
+    if(m.life > m.max){ m.x = 30 + Math.random()*40; m.y = 108; m.v = 6 + Math.random()*9; m.life = 0; m.max = 1.2 + Math.random()*1.5; }
+    m.y -= m.v*dt; m.x += Math.sin(t*3 + m.max*5)*4*dt;
+    if(m.y > 88) px(m.x, m.y, m.life/m.max < 0.5 ? '#ffd27a' : '#ff7a2a');
+  }
+  // ---- ドラム ----
+  ring(cx,cy,0,36,'#24170e');
+  ring(cx,cy,36,38.5,'#7a5a3e');
+  ring(cx,cy,32.5,33.5,'#3a281b');
+  const lit = 0.35 + 0.15*Math.sin(t*5.3) + 0.35*avgLv(0, NB-1);
+  rc.globalAlpha = Math.min(1, lit); ring(cx,cy,36,38.5,'#ff8a3a',25,155); rc.globalAlpha = 1;
+  const ang = angle*Math.PI/180;
+  for(let i=0;i<24;i++){ const a = ang + i/24*Math.PI*2; px(cx + 35*Math.cos(a) - 0.5, cy + 35*Math.sin(a) - 0.5, '#120b07'); }
+  for(let i=0;i<cfg.blades;i++){
+    const a = ang + i/cfg.blades*Math.PI*2;
+    line(cx + 5*Math.cos(a), cy + 5*Math.sin(a), cx + 32*Math.cos(a), cy + 32*Math.sin(a), '#c9a27a');
+    line(cx + 5*Math.cos(a+0.05)+0.6, cy + 5*Math.sin(a+0.05)+0.6, cx + 32*Math.cos(a+0.03)+0.6, cy + 32*Math.sin(a+0.03)+0.6, '#a8835e');
+  }
+  rc.fillStyle = '#c9a27a'; rc.fillRect(cx-2, cy-2, 4, 4); rc.fillStyle = '#24170e'; rc.fillRect(cx-1, cy-1, 2, 2);
+  // ---- 豆（4×3のドット。向きは横・縦・斜めの4通り）----
+  beanArr.forEach((b, i)=>{
+    const x = Math.round(b.x/PX), y = Math.round(b.y/PX);
+    const col = R_BEAN[i % R_BEAN.length], dk2 = '#5a3218', hl2 = '#e0a870';
+    let r = ((b.rot % 180) + 180) % 180;
+    rc.fillStyle = col;
+    if(r < 22 || r >= 158){ rc.fillRect(x-1,y-1,3,1); rc.fillRect(x-2,y,5,1); rc.fillRect(x-1,y+1,3,1); rc.fillStyle=dk2; rc.fillRect(x-1,y,2,1); rc.fillStyle=hl2; rc.fillRect(x-1,y-1,1,1); }
+    else if(r >= 68 && r < 112){ rc.fillRect(x-1,y-1,1,3); rc.fillRect(x,y-2,1,5); rc.fillRect(x+1,y-1,1,3); rc.fillStyle=dk2; rc.fillRect(x,y-1,1,2); rc.fillStyle=hl2; rc.fillRect(x-1,y-1,1,1); }
+    else if(r < 68){ rc.fillRect(x-2,y-1,2,1); rc.fillRect(x-1,y,3,1); rc.fillRect(x,y+1,2,1); rc.fillRect(x-2,y-2,1,1); rc.fillRect(x+1,y+2,1,1); rc.fillStyle=dk2; rc.fillRect(x,y,1,1); rc.fillStyle=hl2; rc.fillRect(x-1,y,1,1); }
+    else { rc.fillRect(x,y-1,2,1); rc.fillRect(x-1,y,3,1); rc.fillRect(x-2,y+1,2,1); rc.fillRect(x+1,y-2,1,1); rc.fillRect(x-2,y+2,1,1); rc.fillStyle=dk2; rc.fillRect(x,y,1,1); rc.fillStyle=hl2; rc.fillRect(x-1,y,1,1); }
+  });
+  // ---- 音符（ドット）----
+  if(playingNow && beats != null){
+    const bi = Math.floor(beats);
+    if(rLastBeat !== null && bi !== rLastBeat && rNotes.length < 6){
+      const a = (200 + Math.random()*140)*Math.PI/180;
+      rNotes.push({x: cx + 40*Math.cos(a) - 2, y: cy + 40*Math.sin(a) - 3, life:0, dx: Math.cos(a)*6});
+    }
+    rLastBeat = bi;
+  } else rLastBeat = null;
+  for(let i=rNotes.length-1;i>=0;i--){
+    const n = rNotes[i]; n.life += dt;
+    if(n.life > 2){ rNotes.splice(i,1); continue; }
+    n.y -= 11*dt; n.x += n.dx*dt;
+    if(Math.floor(n.life*8) % 2 === 1 && n.life > 1.6) continue;   // 消える前に点滅
+    rc.fillStyle = '#ffd27a';
+    NOTE_SPR.forEach((row, yy)=>{ for(let xx=0;xx<row.length;xx++) if(row[xx]==='#') rc.fillRect(Math.round(n.x)+xx, Math.round(n.y)+yy, 1, 1); });
+  }
 }
 
 let angle = 0, lastT = performance.now();
@@ -798,8 +953,10 @@ function frame(now){
   const p = $('pulse'); p.setAttribute('opacity', (0.25 + 0.75*pulse).toFixed(3));
   p.setAttribute('transform', `translate(200 200) scale(${(0.96 + 0.06*pulse).toFixed(4)}) translate(-200 -200)`);
   if(!playing) p.setAttribute('opacity', '0');
+  audioLevels(now/1000, dt, playing && beatsNow != null);
   drawFire(now/1000, dt, playing ? pulse : 0);
   drawBeans(now/1000, dt, beatsNow, beatsNow != null);
+  if(cfg.theme === 'retro') drawRetro(now/1000, dt, beatsNow, beatsNow != null, playing ? pulse : 0);
   $('bpm-v').textContent = bpmNow ? Math.round(bpmNow) : '—';
   const f = curTrack ? fit(curTrack) : null;
   const eq = $('sync-eq');
@@ -1059,12 +1216,15 @@ bindSet('s-fade', 'fade', Number);
 bindSet('s-auto', 'auto', Number);
 bindSet('s-duck', 'duck', Boolean);
 bindSet('s-change', 'change', Boolean);
+bindSet('s-theme', 'theme', String, applyView);
+bindSet('s-meter', 'meter', Boolean);
 bindSet('s-timer', 'timer', Boolean, applyView);
 bindSet('s-guide', 'guide', String, applyView);
 const vol = $('vol'); vol.value = cfg.vol;
 vol.addEventListener('input', ()=>{ cfg.vol = Number(vol.value); saveCfg(); if(master) master.gain.value = cfg.vol; });
 function applyView(){
   $('roast-timer').style.display = cfg.timer ? '' : 'none';
+  document.body.classList.toggle('retro', cfg.theme === 'retro');
   $('guide').textContent = cfg.guide;
 }
 applyView();
@@ -1080,7 +1240,7 @@ applyView();
 })();
 
 // 動作確認用の窓口
-window.__stage = {beans: ()=>beanArr.map(b=>[b.mode, Math.round(Math.hypot(b.x-200,b.y-200)), Math.round(b.x), Math.round(b.y)]),get tracks(){ return tracks; }, setRpm, fit, analyzeTempo, get deck(){ return cur>=0 ? decks[cur] : null; }, get curTrack(){ return curTrack; }, get playing(){ return playing; }};
+window.__stage = {LV, cfg, applyView, beans: ()=>beanArr.map(b=>[b.mode, Math.round(Math.hypot(b.x-200,b.y-200)), Math.round(b.x), Math.round(b.y)]),get tracks(){ return tracks; }, setRpm, fit, analyzeTempo, get deck(){ return cur>=0 ? decks[cur] : null; }, get curTrack(){ return curTrack; }, get playing(){ return playing; }};
 })();
 </script>
 </body>
