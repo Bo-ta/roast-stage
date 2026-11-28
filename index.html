@@ -144,6 +144,10 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--ember)}
 #dlg>div{background:#24180f;border:1px solid var(--line);border-radius:16px;padding:20px;max-width:380px;width:100%}
 #dlg p{margin:0 0 16px;line-height:1.7;white-space:pre-wrap}
 #dlg .row{justify-content:flex-end}
+#link-lost,#fs-tip{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);z-index:15;background:rgba(22,14,9,.9);border:1px solid var(--line);
+  padding:12px 20px;border-radius:12px;color:var(--muted);font-size:15px;text-align:center;line-height:1.7}
+body.display #op-btn, body.display #sheet, body.display #hint{display:none !important}
+body.display{cursor:none}
 #hint{position:fixed;left:50%;bottom:max(80px,calc(env(safe-area-inset-bottom) + 70px));transform:translateX(-50%);background:rgba(22,14,9,.85);padding:10px 18px;border-radius:12px;width:max-content;max-width:90vw;z-index:10;text-align:center;color:var(--muted);font-size:16px;line-height:1.8;pointer-events:none}
 </style>
 </head>
@@ -233,6 +237,8 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--ember)}
 
 <div id="hint">右下の「操作」から曲を追加して、<br>回転を測ってから再生してください。</div>
 
+<div id="link-lost" style="display:none">操作用の画面とつながっていません。<br>Macで操作用の焙煎ステージを開いてください。</div>
+<div id="fs-tip" style="display:none">クリックすると全画面になります</div>
 <button id="op-btn"><span class="dot"></span>操作</button>
 
 <div id="sheet">
@@ -261,6 +267,10 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--ember)}
     <button class="btn" id="dj-swap">低音入替</button>
     <button class="btn" id="dj-cancel">取り消し</button>
   </div>
+
+  <h2>お客さん向けの画面（2画面）</h2>
+  <button class="btn" id="open-display" style="width:100%">表示用の画面を別のウィンドウで開く</button>
+  <div class="note">Macで使うときに。開いたウィンドウをSidecarのiPad（またはテレビ・モニター）へ移し、全画面にします。この画面は操作用になり、音もこちらから出ます。</div>
 
   <h2>ドラムの回転</h2>
   <div id="rpm-status">まだ測っていません</div>
@@ -1137,37 +1147,79 @@ function drawRetro(t, dt, beats, playingNow, pulse){
 
 let angle = 0, lastT = performance.now();
 const rt = {start:0, acc:0, running:false};
+/* ===== 2画面（Mac＋iPad）：操作用のウィンドウ → 表示用のウィンドウへ、画面の状態を送る ===== */
+const VIEW = new URLSearchParams(location.search).get('view') === 'display';
+const bc = ('BroadcastChannel' in window) ? new BroadcastChannel('roast-stage-view') : null;
+let R = null, lastSend = 0;          // 表示用：受け取った状態
+if(VIEW && bc){ bc.onmessage = e => { if(e.data && e.data.type === 'state'){ R = e.data; R.recv = Date.now(); } }; }
+
 function frame(now){
   const dt = Math.min(0.1, (now - lastT)/1000); lastT = now;
+  let pulse = 0, bpmNow = null, beatsNow = null, prog = 0, eqTxt = '⇄', eqOn = false, ms = 0, isPlaying = playing;
+  if(VIEW){
+    // ---- 表示用：受け取った状態で描く ----
+    const live = R && Date.now() - R.recv < 2500;
+    $('link-lost').style.display = live ? 'none' : '';
+    if(R){
+      if(R.theme !== cfg.theme || R.guide !== cfg.guide || R.timer !== cfg.timer){ cfg.theme = R.theme; cfg.guide = R.guide; cfg.timer = R.timer; applyView(); }
+      if(R.blades !== cfg.blades){ cfg.blades = R.blades; drawBlades(); }
+      if(R.rpm !== st.rpm){ st.rpm = R.rpm; $('rpm-big').textContent = st.rpm ? st.rpm.toFixed(1) : '—'; $('shan-v').textContent = st.rpm ? Math.round(st.rpm*cfg.blades) : '—'; }
+      const nowKey = R.now ? R.now.title + '|' + R.now.artist + '|' + R.now.note + '|' + R.now.tag + '|' + R.next : '';
+      if(nowKey !== R._shown){
+        R._shown = nowKey;
+        const tg = $('now-tag');
+        $('now-title').textContent = R.now ? R.now.title : '—';
+        $('now-artist').textContent = R.now ? R.now.artist : '';
+        $('now-note').textContent = R.now ? R.now.note : '';
+        $('now-next').textContent = R.next ? 'NEXT ▶ ' + R.next : '';
+        const k = R.now ? R.now.tag : 'none'; tg.className = k === 'none' ? '' : k; tg.textContent = TAG_TXT[k] || '';
+      }
+      $('listening').classList.toggle('on', !!R.listening);
+      isPlaying = live && R.playing;
+      if(isPlaying && R.beats != null) beatsNow = R.beats + (Date.now() - R.at)/1000 * R.bps;
+      if(beatsNow != null) pulse = Math.exp(-(beatsNow - Math.floor(beatsNow))*5);
+      bpmNow = R.bpm; prog = R.prog; eqTxt = R.eq; eqOn = R.eqOn; ms = R.rtMs + (R.rtRun ? Date.now() - R.at : 0);
+      if(R.lv && isPlaying) for(let i=0;i<NB;i++){ LV[i] += (R.lv[i] - LV[i]) * Math.min(1, dt*20); PK[i] = Math.max(LV[i], PK[i] - dt*0.45); }
+    }
+    if(!isPlaying) audioLevels(now/1000, dt, false);
+  } else {
+    if(cur >= 0 && curTrack && curTrack.bpm){
+      const dk = decks[cur]; bpmNow = curTrack.bpm * dk.rate;
+      if(playing && !dk.el.paused){
+        const beats = (dk.el.currentTime - (curTrack.offset||0)) * curTrack.bpm / 60;
+        pulse = Math.exp(-(beats - Math.floor(beats))*5); beatsNow = beats;
+      }
+      if(dk.el.duration) prog = dk.el.currentTime/dk.el.duration*100;
+    }
+    audioLevels(now/1000, dt, playing && beatsNow != null);
+    const f = curTrack ? fit(curTrack) : null;
+    if(f && playing){ eqOn = true; eqTxt = f.ok ? (f.k===1 ? '＝' : f.k===0.5 ? '×½' : '×2') : '≒'; }
+    ms = rt.acc + (rt.running ? Date.now() - rt.start : 0);
+    // 表示用のウィンドウへ送る（1秒に30回）
+    if(bc && now - lastSend > 33){
+      lastSend = now;
+      const dk = curDeck();
+      bc.postMessage({type:'state', at: Date.now(), rpm: st.rpm, playing, beats: beatsNow,
+        bps: dk && dk.track && dk.track.bpm ? dk.track.bpm*dk.rate/60 : 0, bpm: bpmNow, prog, eq: eqTxt, eqOn,
+        lv: Array.from(LV), rtMs: ms, rtRun: rt.running, listening: measuring,
+        now: curTrack ? {title: curTrack.title || curTrack.name, artist: curTrack.artist || '', note: curTrack.note || '', tag: tagOf(curTrack)} : null,
+        next: X ? (X.inc.track.title || X.inc.track.name) : '',
+        theme: cfg.theme, blades: cfg.blades, guide: cfg.guide, timer: cfg.timer});
+    }
+  }
   const spd = st.rpm || 0;
   angle = (angle + spd/60*360*dt) % 360;
   $('blades').setAttribute('transform', `rotate(${angle} 200 200)`);
   $('holes').setAttribute('transform', `rotate(${angle} 200 200)`);
-  // 曲の拍に合わせて光る
-  let pulse = 0, bpmNow = null, beatsNow = null;
-  if(cur >= 0 && curTrack && curTrack.bpm){
-    const dk = decks[cur]; bpmNow = curTrack.bpm * dk.rate;
-    if(playing && !dk.el.paused){
-      const beats = (dk.el.currentTime - (curTrack.offset||0)) * curTrack.bpm / 60;
-      const ph = beats - Math.floor(beats);
-      pulse = Math.exp(-ph*5); beatsNow = beats;
-    }
-    if(dk.el.duration) $('prog-i').style.width = (dk.el.currentTime/dk.el.duration*100) + '%';
-  } else $('prog-i').style.width = '0%';
-  const p = $('pulse'); p.setAttribute('opacity', (0.25 + 0.75*pulse).toFixed(3));
+  $('prog-i').style.width = prog + '%';
+  const p = $('pulse'); p.setAttribute('opacity', isPlaying ? (0.25 + 0.75*pulse).toFixed(3) : '0');
   p.setAttribute('transform', `translate(200 200) scale(${(0.96 + 0.06*pulse).toFixed(4)}) translate(-200 -200)`);
-  if(!playing) p.setAttribute('opacity', '0');
-  audioLevels(now/1000, dt, playing && beatsNow != null);
-  drawFire(now/1000, dt, playing ? pulse : 0);
+  drawFire(now/1000, dt, isPlaying ? pulse : 0);
   drawBeans(now/1000, dt, beatsNow, beatsNow != null);
-  if(cfg.theme === 'retro') drawRetro(now/1000, dt, beatsNow, beatsNow != null, playing ? pulse : 0);
+  if(cfg.theme === 'retro') drawRetro(now/1000, dt, beatsNow, beatsNow != null, isPlaying ? pulse : 0);
   $('bpm-v').textContent = bpmNow ? Math.round(bpmNow) : '—';
-  const f = curTrack ? fit(curTrack) : null;
-  const eq = $('sync-eq');
-  if(f && playing){ eq.className = ''; eq.textContent = f.ok ? (f.k===1 ? '＝' : f.k===0.5 ? '×½' : '×2') : '≒'; }
-  else { eq.className = 'off'; eq.textContent = '⇄'; }
-  // 焙煎タイマー
-  const ms = rt.acc + (rt.running ? Date.now() - rt.start : 0), sec = Math.floor(ms/1000);
+  const eq = $('sync-eq'); eq.className = eqOn ? '' : 'off'; eq.textContent = eqOn ? eqTxt : '⇄';
+  const sec = Math.floor(ms/1000);
   $('rt-val').textContent = String(Math.floor(sec/60)).padStart(2,'0') + ':' + String(sec%60).padStart(2,'0');
   requestAnimationFrame(frame);
 }
@@ -1480,8 +1532,26 @@ applyView();
   }).catch(()=>{ el.textContent = 'オフライン用の保存に失敗しました。sw.js がアップロードされているか確認してください。'; });
 })();
 
+/* ---------- 2画面 ---------- */
+if(VIEW){
+  document.body.classList.add('display');
+  document.title = '焙煎ステージ（表示用）';
+  const tip = $('fs-tip');
+  if(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen) tip.style.display = '';
+  document.addEventListener('click', ()=>{
+    const el = document.documentElement;
+    try{ (el.requestFullscreen || el.webkitRequestFullscreen).call(el); }catch(e){}
+    tip.style.display = 'none'; keepAwake();
+  });
+}
+$('open-display').onclick = ()=>{
+  const w = window.open(location.pathname + '?view=display', 'roast-stage-display', 'popup=yes,width=1180,height=820');
+  if(!w) say('ウィンドウを開けませんでした。ブラウザのポップアップの設定を確認してください。');
+};
+
 /* ---------- 起動 ---------- */
 (async ()=>{
+  if(VIEW) return;
   try{
     db = await openDB();
     tracks = await idbReq(store('readonly').getAll());
