@@ -68,6 +68,8 @@ body.retro #prog i{background:repeating-linear-gradient(90deg,#ff8a3a 0 6px,tran
 #now-tag.coffee{display:inline-block;background:rgba(160,110,70,.2);color:#e2bf96;border:1px solid rgba(200,150,100,.45)}
 #now-note{font-size:16px;color:var(--cream);opacity:.85;margin-top:8px;line-height:1.5}
 #now-note:empty{display:none}
+#now-next{font-size:15px;color:var(--ember2);margin-top:8px}
+#now-next:empty{display:none}
 .trk select{background:#2c1e14;border:1px solid #4a3424;border-radius:8px;padding:5px 6px;font-size:13px}
 .trk .tg{font-size:13px;margin-right:4px}
 #prog{height:4px;background:var(--line);border-radius:2px;margin-top:12px;overflow:hidden}
@@ -103,6 +105,15 @@ body.retro #prog i{background:repeating-linear-gradient(90deg,#ff8a3a 0 6px,tran
 .btn:disabled{opacity:.45}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .row>.grow{flex:1}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid #4a3424;border-radius:12px;overflow:hidden}
+.seg button{background:#2c1e14;border:none;padding:12px;font-size:15px;color:var(--muted)}
+.seg button.on{background:var(--ember);color:#1b100a;font-weight:700}
+.xf-labels{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:var(--muted);margin-top:10px}
+.xf-labels span{max-width:48%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#xfader{height:36px}
+#xfader::-webkit-slider-thumb{width:34px;height:34px}
+#dj-next{background:#2c1e14;border:1px solid #4a3424;border-radius:10px;padding:11px 8px;font-size:14px;min-width:0}
+.knob{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:2px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 .note{font-size:13px;color:var(--muted);line-height:1.6;margin:8px 0}
@@ -212,6 +223,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--ember)}
         <div id="now-title">—</div>
         <div id="now-artist"></div>
         <div id="now-note"></div>
+        <div id="now-next"></div>
         <div id="prog"><i id="prog-i"></i></div>
       </div>
       <div id="guide"></div>
@@ -233,6 +245,22 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--ember)}
     <button class="btn big" id="stop">停止</button>
   </div>
   <div class="set"><span>音量</span><input type="range" id="vol" min="0" max="1" step="0.01" style="max-width:220px"></div>
+
+  <h2>曲のつなぎ</h2>
+  <div class="seg"><button id="mix-auto">自動でつなぐ</button><button id="mix-man">自分でつなぐ</button></div>
+  <div class="row" style="margin-top:10px"><select id="dj-next" class="grow"></select><button class="btn" id="dj-load">準備</button></div>
+  <div id="dj-status" class="note"></div>
+  <div class="xf-labels"><span id="xf-a">いまの曲</span><span id="xf-b">次の曲</span></div>
+  <input type="range" id="xfader" min="0" max="100" value="0" step="0.5">
+  <div class="grid2" style="margin-top:6px">
+    <label class="knob">いまの曲の低音<input type="range" id="low-a" min="-26" max="6" step="1" value="0"></label>
+    <label class="knob">次の曲の低音<input type="range" id="low-b" min="-26" max="6" step="1" value="0"></label>
+  </div>
+  <div class="grid3" style="margin-top:8px">
+    <button class="btn" id="dj-auto">自動でつなぐ</button>
+    <button class="btn" id="dj-swap">低音入替</button>
+    <button class="btn" id="dj-cancel">取り消し</button>
+  </div>
 
   <h2>ドラムの回転</h2>
   <div id="rpm-status">まだ測っていません</div>
@@ -261,6 +289,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--ember)}
   <div class="note">購入した曲や、商用OKの音源を入れてください。曲はこのiPadの中だけに保存され、ネットには送りません。テンポは自動で測ります。倍や半分に取り違えたときは「×2」「÷2」で直せます。</div>
   <div id="lib"></div>
 
+  <div class="note" id="sw-status">オフラインの準備を確認しています…</div>
   <h2>設定</h2>
   <div class="set"><span>見た目</span><select id="s-theme"><option value="real">リアル</option><option value="retro">レトロ（ドット）</option></select></div>
   <div class="set"><span>炎を音の強弱で動かす</span><input type="checkbox" id="s-meter"></div>
@@ -268,7 +297,10 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--ember)}
   <div class="set"><span>曲の合わせ方</span><select id="s-mode">
     <option value="auto">自動（同じ・半分・2倍）</option><option value="same">豆の音と同じ</option><option value="half">豆の音の半分</option><option value="double">豆の音の2倍</option></select></div>
   <div class="set"><span>曲の速さを変える幅</span><select id="s-stretch"><option value="5">±5%</option><option value="8">±8%</option><option value="12">±12%</option><option value="16">±16%</option></select></div>
-  <div class="set"><span>曲のつなぎ（クロスフェード）</span><select id="s-fade"><option value="3">3秒</option><option value="6">6秒</option><option value="10">10秒</option><option value="15">15秒</option></select></div>
+  <div class="set"><span>つなぎ方</span><select id="s-style"><option value="dj">DJ（拍を合わせて低音を入れ替える）</option><option value="fade">シンプルなフェード</option></select></div>
+  <div class="set"><span>DJのつなぎの長さ</span><select id="s-djbeats"><option value="8">8拍</option><option value="16">16拍</option><option value="32">32拍</option></select></div>
+  <div class="set"><span>手動でも低音を自動で入れ替える</span><input type="checkbox" id="s-lowauto"></div>
+  <div class="set"><span>シンプルなフェードの長さ</span><select id="s-fade"><option value="3">3秒</option><option value="6">6秒</option><option value="10">10秒</option><option value="15">15秒</option></select></div>
   <div class="set"><span>曲の変わり目で測り直す</span><input type="checkbox" id="s-change"></div>
   <div class="set"><span>曲の途中でも測り直す</span><select id="s-auto"><option value="0">しない</option><option value="1">1分ごと</option><option value="2">2分ごと</option><option value="3">3分ごと</option><option value="5">5分ごと</option></select></div>
   <div class="set"><span>測るとき音楽を小さくする</span><input type="checkbox" id="s-duck"></div>
@@ -284,7 +316,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--ember)}
 'use strict';
 const $ = id => document.getElementById(id);
 const CFG_KEY = 'roast-stage-v1';
-const DEF = {theme:'real', meter:true, blades:3, mode:'auto', stretch:8, fade:6, vol:0.85, auto:0, change:true, duck:true, timer:true,
+const DEF = {mix:'auto', style:'dj', djBeats:16, lowAuto:true, theme:'real', meter:true, blades:3, mode:'auto', stretch:8, fade:6, vol:0.85, auto:0, change:true, duck:true, timer:true,
   guide:'このBGMは、焙煎ドラムの回転（豆の音）に合わせて、速さを変えて流しています。'};
 let cfg = DEF;
 try{ cfg = Object.assign({}, DEF, JSON.parse(localStorage.getItem(CFG_KEY)||'{}')); }catch(e){}
@@ -471,12 +503,17 @@ function fit(t){
 }
 const kLabel = k => k===1 ? '音と同じ' : k===0.5 ? '音の半分' : '音の2倍';
 
-/* ---------- 再生（2台のデッキでクロスフェード） ---------- */
+/* ---------- 再生（2台のデッキ。DJのように拍を合わせてつなぐ） ----------
+   つなぎは「クロスフェーダー」の位置 f（0＝いまの曲だけ、1＝次の曲だけ）で表す。
+   自動のときは f を決まった速さで動かし、手動のときは操作パネルのつまみで動かす。
+   DJのつなぎ：次の曲の拍を、いまの曲の拍にぴったり合わせてから重ね、
+   半分まで来たところで低音を入れ替える（2曲の低音がぶつからないように）。 */
 let actx = null, master = null, duck = null, mix = null, analyser = null, freq = null;
 const decks = [];
-let cur = -1, curTrack = null, playing = false, transitioning = false;
+let cur = -1, curTrack = null, playing = false;
 const history = [];
-let glideTarget = 1;
+let X = null;                 // つなぎの最中の状態 {inc, out, f, rate, lowAuto, waitUntil, auto}
+const LOW_CUT = -26;
 
 function ensureAudio(){
   if(actx){ if(actx.state !== 'running') actx.resume().catch(()=>{}); return; }
@@ -494,10 +531,12 @@ function ensureAudio(){
   for(let i=0;i<2;i++){
     const el = new Audio(); el.preload = 'auto'; el.playsInline = true; el.setAttribute('playsinline','');
     el.preservesPitch = true; el.webkitPreservesPitch = true; el.mozPreservesPitch = true;
-    const src = actx.createMediaElementSource(el), g = actx.createGain(); g.gain.value = 0;
-    src.connect(g); g.connect(mix);
-    const dk = {el, g, url:null, track:null, rate:1};
-    el.addEventListener('ended', ()=>{ if(decks.indexOf(dk) === cur && playing) next(); });
+    const src = actx.createMediaElementSource(el);
+    const low = actx.createBiquadFilter(); low.type = 'lowshelf'; low.frequency.value = 220; low.gain.value = 0;
+    const g = actx.createGain(); g.gain.value = 0;
+    src.connect(low); low.connect(g); g.connect(mix);
+    const dk = {el, low, g, url:null, track:null, rate:1, glide:1, base:1, measured:false};
+    el.addEventListener('ended', ()=>onEnded(dk));
     decks.push(dk);
   }
   actx.resume().catch(()=>{});
@@ -507,9 +546,34 @@ function ramp(param, to, sec){
   param.cancelScheduledValues(t); param.setValueAtTime(param.value, t);
   param.linearRampToValueAtTime(to, t + Math.max(0.02, sec));
 }
+function setP(param, v, tau){ const t = actx.currentTime; param.cancelScheduledValues(t); param.setTargetAtTime(v, t, tau || 0.03); }
 function setRate(dk, r){
   dk.rate = r;
   try{ dk.el.defaultPlaybackRate = r; dk.el.playbackRate = r; }catch(e){}
+}
+const curDeck = () => cur >= 0 ? decks[cur] : null;
+const beatPos = dk => (dk.el.currentTime - (dk.track.offset||0)) * dk.track.bpm / 60;
+const tempoOf = dk => dk.track.bpm * dk.rate;
+const fracOf = x => x - Math.floor(x);
+const wrapH = x => x - Math.round(x);          // -0.5〜0.5
+const leftOf = dk => (dk.el.duration && isFinite(dk.el.duration)) ? (dk.el.duration - dk.el.currentTime) / dk.rate : Infinity;
+// 次の曲の拍が、いまの曲の拍から何秒ずれているか（テンポが倍・半分の関係でも比べる）
+function phaseErr(inc, out){
+  if(!inc.track || !out.track || !inc.track.bpm || !out.track.bpm) return null;
+  const ratio = tempoOf(inc) / tempoOf(out);
+  const m = [0.5, 1, 2].reduce((a,b)=> Math.abs(Math.log(ratio/b)) < Math.abs(Math.log(ratio/a)) ? b : a);
+  if(Math.abs(ratio/m - 1) > 0.04) return null;
+  const e = wrapH(fracOf(beatPos(inc)) - fracOf(beatPos(out) * m));
+  return e * 60 / tempoOf(inc);
+}
+function alignNow(inc, out){
+  const e = phaseErr(inc, out); if(e == null) return;
+  try{ inc.el.currentTime = Math.max(0, inc.el.currentTime - e * inc.rate); }catch(err){}
+}
+const djLen = dk => cfg.djBeats * 60 / (dk && dk.track && dk.track.bpm ? tempoOf(dk) : 120);
+function lead(dk){
+  if(cfg.style === 'fade' || !dk.track.bpm) return cfg.fade + 0.3;
+  return djLen(dk) + 4 * 60 / tempoOf(dk) + 0.6;
 }
 
 function pickNext(excludeId){
@@ -526,54 +590,134 @@ function pickNext(excludeId){
   return scored[0].t;
 }
 
-async function playTrack(t, fadeSec){
-  ensureAudio();
-  const ni = cur < 0 ? 0 : 1 - cur, dk = decks[ni], old = cur >= 0 ? decks[cur] : null;
+async function loadDeck(dk, t){
   if(dk.url) URL.revokeObjectURL(dk.url);
   dk.url = URL.createObjectURL(t.blob); dk.track = t; dk.measured = false;
   dk.el.src = dk.url;
-  const f = fit(t), r = f ? f.rate : 1;
-  setRate(dk, r); glideTarget = r;
+  const f = fit(t); dk.base = dk.glide = f ? f.rate : 1;
+  setRate(dk, dk.base);
   dk.el.addEventListener('loadedmetadata', ()=>setRate(dk, dk.rate), {once:true});
   dk.g.gain.cancelScheduledValues(actx.currentTime); dk.g.gain.value = 0;
-  try{ await dk.el.play(); }catch(e){ await say('再生できませんでした。もう一度「再生」を押してください。'); return; }
-  const fs = fadeSec != null ? fadeSec : (old && playing ? cfg.fade : 0.8);
-  ramp(dk.g.gain, 1, fs);
-  if(old){
-    ramp(old.g.gain, 0, fs);
-    const oel = old.el; setTimeout(()=>{ if(decks[cur] !== old) oel.pause(); }, fs*1000 + 200);
-  }
-  cur = ni; curTrack = t; playing = true; transitioning = false;
+  dk.low.gain.cancelScheduledValues(actx.currentTime); dk.low.gain.value = 0;
+  await dk.el.play();
+}
+
+// 最初の1曲（または止まっているところから）
+async function startFresh(t){
+  ensureAudio();
+  if(X) cancelPrepared(true);
+  const dk = decks[0], other = decks[1];
+  [dk, other].forEach(d=>{ d.el.pause(); d.g.gain.value = 0; });
+  try{ await loadDeck(dk, t); }catch(e){ await say('再生できませんでした。もう一度「再生」を押してください。'); return; }
+  ramp(dk.g.gain, 1, 0.8);
+  cur = 0; curTrack = t; playing = true;
   history.push(t.id); if(history.length > 50) history.shift();
-  keepAwake();
-  renderNow(); renderLib(); renderPlayBtn();
+  keepAwake(); renderNow(); renderLib(); renderPlayBtn(); renderDJ();
+}
+
+// 次の曲を「音量0」で流し始め、拍を合わせておく（DJの準備＝キュー）
+async function prepare(t, auto){
+  ensureAudio();
+  const out = curDeck();
+  if(!out || !playing){ await startFresh(t); return null; }
+  if(X) cancelPrepared(true);
+  const inc = decks[1 - cur];
+  try{ await loadDeck(inc, t); }catch(e){ return null; }
+  const dj = cfg.style !== 'fade' && t.bpm && out.track.bpm;
+  X = {inc, out, f:0, rate:null, lowAuto: dj && (auto || cfg.lowAuto), dj, auto: !!auto, waitUntil:0};
+  if(dj){ inc.low.gain.value = X.lowAuto ? LOW_CUT : 0; setTimeout(()=>{ if(X && X.inc === inc) alignNow(inc, out); }, 150); }
+  renderDJ(); renderNow();
+  return X;
+}
+// つなぎを始める（DJなら、いまの曲の次の小節の頭から）
+function go(beatsLen){
+  if(!X) return;
+  const out = X.out;
+  const len = X.dj ? (beatsLen || cfg.djBeats) * 60 / tempoOf(out) : cfg.fade;
+  X.rate = (1 - X.f) > 0 ? 1/len : 10;
+  X.waitUntil = 0;
+  if(X.dj && X.f === 0){
+    const b = beatPos(out), nb = Math.ceil(b/4 + 0.05) * 4;          // 次の4拍の頭
+    X.waitUntil = performance.now() + (nb - b) * 60 / tempoOf(out) * 1000;
+  }
+  renderDJ();
+}
+async function autoNext(t, beatsLen){
+  const out = curDeck();
+  if(!out || !playing){ const tt = t || pickNext(null); if(tt) await startFresh(tt); return; }
+  if(!X || (t && X.inc.track.id !== t.id)){
+    const tt = t || pickNext(curTrack && curTrack.id) || pickNext(null);
+    if(!tt) return;
+    if(!await prepare(tt, true)) return;
+  }
+  go(beatsLen);
+}
+function applyFader(){
+  if(!X) return;
+  const f = Math.max(0, Math.min(1, X.f));
+  const gi = X.dj ? Math.sin(f*Math.PI/2) : f, go_ = X.dj ? Math.cos(f*Math.PI/2) : 1 - f;
+  setP(X.inc.g.gain, gi, 0.02); setP(X.out.g.gain, go_, 0.02);
+  if(X.lowAuto){
+    setP(X.inc.low.gain, f < 0.5 ? LOW_CUT : 0, 0.06);
+    setP(X.out.low.gain, f < 0.5 ? 0 : LOW_CUT, 0.06);
+  }
+}
+function finishMix(){
+  if(!X) return;
+  const {inc, out} = X;
+  setP(inc.g.gain, 1, 0.03); setP(inc.low.gain, 0, 0.06);
+  setP(out.g.gain, 0, 0.03);
+  const oel = out.el; setTimeout(()=>{ if(decks[cur] !== out){ oel.pause(); out.low.gain.value = 0; } }, 300);
+  cur = decks.indexOf(inc); curTrack = inc.track;
+  history.push(inc.track.id); if(history.length > 50) history.shift();
+  X = null; $('low-a').value = 0; $('low-b').value = 0;
+  renderNow(); renderLib(); renderDJ();
+}
+function cancelPrepared(silent){
+  if(!X) return;
+  const {inc, out} = X;
+  setP(inc.g.gain, 0, 0.08); setP(out.g.gain, 1, 0.08); setP(out.low.gain, 0, 0.06);
+  const iel = inc.el; setTimeout(()=>{ if(decks[cur] !== inc) iel.pause(); }, 400);
+  X = null;
+  if(!silent){ renderDJ(); renderNow(); }
+}
+function onEnded(dk){
+  if(!playing) return;
+  if(X && X.out === dk){ X.f = 1; applyFader(); finishMix(); return; }
+  if(decks.indexOf(dk) === cur) autoNext(null, 4);
 }
 async function next(){
   if(!tracks.some(t=>t.use && t.bpm)){ await say('流せる曲がありません。「曲を追加」から曲を入れてください。'); return; }
-  const t = pickNext(curTrack && curTrack.id) || pickNext(null);
-  if(t){ transitioning = true; await playTrack(t); }
+  await autoNext(null);
+}
+async function playNow(t){           // 一覧の▶：その曲へつなぐ
+  if(!playing || cur < 0) return startFresh(t);
+  await autoNext(t, 8);
 }
 async function play(){
   ensureAudio();
   if(playing){ // 一時停止
-    const dk = decks[cur]; ramp(dk.g.gain, 0, 0.6); setTimeout(()=>dk.el.pause(), 650);
+    const ds = [curDeck(), X && X.inc].filter(Boolean);
+    ds.forEach(d=>{ ramp(d.g.gain, 0, 0.6); setTimeout(()=>d.el.pause(), 650); });
     playing = false; renderPlayBtn(); return;
   }
-  if(cur >= 0 && curTrack && decks[cur].el.src && !decks[cur].el.ended){
-    const dk = decks[cur];
-    try{ await dk.el.play(); }catch(e){}
-    ramp(dk.g.gain, 1, 0.8); playing = true; keepAwake(); renderPlayBtn(); return;
+  const dk = curDeck();
+  if(dk && curTrack && dk.el.src && !dk.el.ended){
+    try{ await dk.el.play(); if(X) await X.inc.el.play(); }catch(e){}
+    if(X) applyFader(); else ramp(dk.g.gain, 1, 0.8);
+    playing = true; keepAwake(); renderPlayBtn(); return;
   }
   if(!st.rpm && tracks.some(t=>t.use && t.bpm)){
-    const go = await ask('まだ回転を測っていません。このまま流すと、曲の速さは元のままになります。流しますか？');
-    if(!go) return;
+    const go2 = await ask('まだ回転を測っていません。このまま流すと、曲の速さは元のままになります。流しますか？');
+    if(!go2) return;
   }
-  await next();
+  const t = pickNext(null); if(t) await startFresh(t);
 }
 function stopAll(){
   if(!actx) return;
+  X = null;
   decks.forEach(dk=>{ ramp(dk.g.gain, 0, 0.8); const el = dk.el; setTimeout(()=>{ el.pause(); try{ el.currentTime = 0; }catch(e){} }, 850); });
-  playing = false; curTrack = null; cur = -1; renderNow(); renderLib(); renderPlayBtn();
+  playing = false; curTrack = null; cur = -1; renderNow(); renderLib(); renderPlayBtn(); renderDJ();
 }
 function renderPlayBtn(){
   $('play').textContent = playing ? "一時停止" : "▶ 再生";
@@ -581,31 +725,90 @@ function renderPlayBtn(){
   $('hint').style.display = (playing || curTrack || st.rpm) ? 'none' : '';
 }
 
-/* 回転が変わったら：今の曲で合わせられるなら少しずつ速さを変える、無理なら次の曲へ */
+/* 回転が変わったら：合わせられる曲は速さを少しずつ変える。
+   いまの曲で合わせきれないときは、自動なら合う曲へつなぐ。手動なら知らせるだけ。 */
+let tooFar = false;
 function retune(){
-  if(!playing || cur < 0 || !curTrack) return;
+  decks.forEach(dk=>{ if(dk.track){ const f = fit(dk.track); if(f) dk.base = f.rate; } });
+  const dk = curDeck();
+  if(!playing || !dk || !curTrack) return;
   const f = fit(curTrack);
-  if(!f) return;
-  if(f.ok) glideTarget = f.rate;
-  else if(!transitioning){ transitioning = true; next(); }
+  tooFar = !!(f && !f.ok);
+  if(tooFar && !X && cfg.mix === 'auto') autoNext(null, 8);
+  renderDJ();
 }
+
+/* 50ミリ秒ごと：速さの調整、拍のずれの補正、つなぎの進行、曲の終わりの処理 */
+let lastTick = performance.now();
 setInterval(()=>{
-  if(cur < 0) return;
-  const dk = decks[cur];
-  if(Math.abs(dk.rate - glideTarget) > 0.0005){
-    const step = Math.sign(glideTarget - dk.rate) * Math.min(0.002, Math.abs(glideTarget - dk.rate));
-    setRate(dk, dk.rate + step);
+  const now = performance.now(), dt = Math.min(0.2, (now - lastTick)/1000); lastTick = now;
+  decks.forEach(dk=>{
+    if(!dk.track || dk.el.paused) return;
+    if(Math.abs(dk.glide - dk.base) > 0.0005) dk.glide += Math.sign(dk.base - dk.glide) * Math.min(0.001, Math.abs(dk.base - dk.glide));
+    let r = dk.glide;
+    if(X && X.dj && dk === X.inc){                  // 次の曲の拍を、いまの曲に寄せ続ける
+      const e = phaseErr(X.inc, X.out);
+      if(e != null){ X.err = e; r *= 1 - Math.max(-0.03, Math.min(0.03, e*0.8)); }
+    }
+    if(Math.abs(r - dk.rate) > 0.0003) setRate(dk, r);
+  });
+  if(X && playing){
+    if(X.rate && now >= X.waitUntil){
+      X.f = Math.min(1, X.f + X.rate*dt); applyFader();
+      $('xfader').value = X.f*100;
+      if(X.f >= 1){ finishMix(); return; }
+    }
+    // 手動で止めたまま、いまの曲が終わりそうなら仕上げる
+    if(!X.rate && leftOf(X.out) < 2.5){ X.rate = 1/2; X.waitUntil = 0; }
   }
-  // 曲の終わりが近づいたら次の曲へ
-  if(playing && !transitioning && dk.el.duration && isFinite(dk.el.duration)){
-    const left = (dk.el.duration - dk.el.currentTime) / dk.rate;
+  const dk = curDeck();
+  if(playing && dk && !X && dk.el.duration && isFinite(dk.el.duration)){
+    const left = leftOf(dk), L = lead(dk);
     // 曲の終わりの手前で回転を測り直し、その結果で次の曲を選ぶ
-    if(cfg.change && !measuring && !dk.measured && left <= cfg.fade + 9.8 && left > cfg.fade + 6 && Date.now() - lastMeasureEnd > 20000){
+    if(cfg.change && !measuring && !dk.measured && left <= L + 9.8 && left > L + 6 && Date.now() - lastMeasureEnd > 20000){
       dk.measured = true; measure(true);
     }
-    if(left <= cfg.fade + 0.3){ transitioning = true; next(); }
+    // 自動ならここでつなぐ。手動でも、何もしないまま曲が終わりそうなら自動でつなぐ（無音にしない）
+    if(left <= L && (cfg.mix === 'auto' || left <= Math.min(L, 6))) autoNext(null, cfg.mix === 'auto' ? null : 4);
   }
-}, 100);
+  if($('sheet').classList.contains('open')) renderDJStatus();
+}, 50);
+
+/* ---------- DJの操作パネル ---------- */
+function renderDJ(){
+  $('mix-auto').classList.toggle('on', cfg.mix === 'auto');
+  $('mix-man').classList.toggle('on', cfg.mix === 'manual');
+  const sel = $('dj-next'), keep = sel.value;
+  const list = tracks.filter(t=>t.use && t.bpm && (!curTrack || t.id !== curTrack.id))
+    .map(t=>({t, f: fit(t)})).sort((a,b)=>(a.f ? a.f.d : 9) - (b.f ? b.f.d : 9));
+  const sug = pickNext(curTrack && curTrack.id);
+  sel.innerHTML = `<option value="">おまかせ${sug ? '（' + esc(sug.title||sug.name) + '）' : ''}</option>` + list.map(({t,f})=>
+    `<option value="${t.id}">${esc(t.title||t.name)}${f ? '　' + (f.ok ? '' : '△') + kLabel(f.k) + ' ' + (f.r>=1?'+':'') + ((f.r-1)*100).toFixed(0) + '%' : ''}</option>`).join('');
+  if([...sel.options].some(o=>o.value===keep)) sel.value = keep;
+  if(!X) $('xfader').value = 0;
+  $('dj-load').disabled = !playing;
+  $('dj-auto').disabled = !playing;
+  $('dj-cancel').disabled = !X;
+  $('dj-swap').disabled = !X;
+  $('xfader').disabled = !X;
+  $('low-b').disabled = !X;
+  if(X){ $('low-b').value = X.inc.low.gain.value; }
+  $('xf-a').textContent = curTrack ? '◀ ' + (curTrack.title||curTrack.name) : 'いまの曲';
+  $('xf-b').textContent = X ? (X.inc.track.title||X.inc.track.name) + ' ▶' : '次の曲';
+  renderDJStatus();
+}
+function renderDJStatus(){
+  let s = '';
+  if(!playing) s = '再生すると操作できます。';
+  else if(X){
+    const left = X.waitUntil > performance.now() ? `${((X.waitUntil - performance.now())/1000).toFixed(1)}秒後の小節の頭から` : '';
+    s = X.rate ? `つないでいます… ${Math.round(X.f*100)}% ${left}` : '準備OK（音量0で拍を合わせて再生中）。つまみを右へ動かすとつながります。';
+    if(X.dj && X.err != null) s += `　拍のずれ ${Math.round(Math.abs(X.err)*1000)}ms`;
+  }
+  else if(tooFar) s = '回転が変わって、いまの曲では合わせきれません。' + (cfg.mix === 'auto' ? '' : '次の曲を準備してください。');
+  else s = cfg.mix === 'auto' ? '曲の終わりで自動でつなぎます。いつでも「準備」から手動でつなげます。' : '「準備」で次の曲を用意して、つまみでつなぎます。何もしなければ、曲の終わりで自動でつなぎます。';
+  $('dj-status').textContent = s;
+}
 
 /* ---------- 画面の表示 ---------- */
 /* 火の曲・珈琲の曲の印（自動：曲名・アーティスト名・ひとことから判定） */
@@ -621,10 +824,11 @@ function tagOf(t){
 const TAG_TXT = {fire:'🔥 火の曲', coffee:'☕ 珈琲の曲'};
 function renderNow(){
   const tg = $('now-tag');
-  if(!curTrack){ $('now-title').textContent = '—'; $('now-artist').textContent = ''; $('now-note').textContent = ''; tg.className = ''; return; }
+  if(!curTrack){ $('now-next').textContent = ''; $('now-title').textContent = '—'; $('now-artist').textContent = ''; $('now-note').textContent = ''; tg.className = ''; return; }
   $('now-title').textContent = curTrack.title || curTrack.name;
   $('now-artist').textContent = curTrack.artist || '';
   $('now-note').textContent = curTrack.note || '';
+  $('now-next').textContent = X ? `NEXT ▶ ${X.inc.track.title || X.inc.track.name}` : '';
   const k = tagOf(curTrack);
   tg.className = k === 'none' ? '' : k; tg.textContent = TAG_TXT[k] || '';
 }
@@ -972,6 +1176,7 @@ requestAnimationFrame(frame);
 /* ---------- 曲の一覧 ---------- */
 function esc(s){ return String(s||'').replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 function renderLib(){
+  if(typeof renderDJ === 'function' && decks) try{ renderDJ(); }catch(e){}
   const box = $('lib');
   if(!tracks.length){ box.innerHTML = '<div class="note">まだ曲がありません。</div>'; return; }
   const list = tracks.slice().sort((a,b)=>(a.bpm||999)-(b.bpm||999));
@@ -1007,7 +1212,7 @@ $('lib').addEventListener('click', async e=>{
   else if(a==='dbl' && t.bpm){ t.bpm = Math.round(t.bpm*20)/10; }
   else if(a==='use'){ t.use = !t.use; }
   else if(a==='fav'){ t.fav = !t.fav; }
-  else if(a==='play'){ if(!t.bpm) return; ensureAudio(); transitioning = true; await playTrack(t, playing ? 2 : 0.8); return; }
+  else if(a==='play'){ if(!t.bpm) return; ensureAudio(); await playNow(t); return; }
   else if(a==='del'){
     if(!await ask(`「${t.title||t.name}」を削除しますか？`)) return;
     if(curTrack && curTrack.id===id) await next();
@@ -1193,6 +1398,40 @@ $('op-btn').onclick = ()=>{ $('sheet').classList.add('open'); renderRpm(); };
 $('sheet-close').onclick = ()=>$('sheet').classList.remove('open');
 $('play').onclick = play;
 $('next').onclick = ()=>{ ensureAudio(); next(); };
+$('mix-auto').onclick = ()=>{ cfg.mix = 'auto'; saveCfg(); renderDJ(); };
+$('mix-man').onclick = ()=>{ cfg.mix = 'manual'; saveCfg(); renderDJ(); };
+$('dj-load').onclick = async ()=>{
+  const id = $('dj-next').value;
+  const t = id ? tracks.find(x=>x.id===id) : pickNext(curTrack && curTrack.id);
+  if(t) await prepare(t, false);
+};
+$('dj-auto').onclick = async ()=>{
+  const id = $('dj-next').value;
+  const t = X ? X.inc.track : (id ? tracks.find(x=>x.id===id) : null);
+  await autoNext(t || null);
+};
+$('dj-cancel').onclick = ()=>cancelPrepared(false);
+$('xfader').addEventListener('input', ()=>{
+  if(!X) return;
+  X.rate = null; X.waitUntil = 0; X.f = Number($('xfader').value)/100; applyFader();
+  if(X.f >= 0.995) finishMix();
+  renderDJStatus();
+});
+$('low-a').addEventListener('input', ()=>{
+  const d = curDeck(); if(!d) return;
+  if(X) X.lowAuto = false;
+  setP(d.low.gain, Number($('low-a').value), 0.03);
+});
+$('low-b').addEventListener('input', ()=>{
+  if(!X) return; X.lowAuto = false;
+  setP(X.inc.low.gain, Number($('low-b').value), 0.03);
+});
+$('dj-swap').onclick = ()=>{
+  if(!X) return; X.lowAuto = false;
+  const incCut = X.inc.low.gain.value < -6;
+  setP(X.inc.low.gain, incCut ? 0 : LOW_CUT, 0.06); setP(X.out.low.gain, incCut ? LOW_CUT : 0, 0.06);
+  $('low-b').value = incCut ? 0 : LOW_CUT; $('low-a').value = incCut ? LOW_CUT : 0;
+};
 $('stop').onclick = stopAll;
 $('measure').onclick = ()=>measure(false);
 $('rpm-m').onclick = ()=>{ if(st.rpm) setRpm(st.rpm-1, '手入力'); };
@@ -1217,6 +1456,9 @@ bindSet('s-auto', 'auto', Number);
 bindSet('s-duck', 'duck', Boolean);
 bindSet('s-change', 'change', Boolean);
 bindSet('s-theme', 'theme', String, applyView);
+bindSet('s-style', 'style', String, renderDJ);
+bindSet('s-djbeats', 'djBeats', Number);
+bindSet('s-lowauto', 'lowAuto', Boolean);
 bindSet('s-meter', 'meter', Boolean);
 bindSet('s-timer', 'timer', Boolean, applyView);
 bindSet('s-guide', 'guide', String, applyView);
@@ -1229,6 +1471,15 @@ function applyView(){
 }
 applyView();
 
+/* ---------- オフラインでも開けるようにする ---------- */
+(function(){
+  const el = $('sw-status');
+  if(!('serviceWorker' in navigator) || location.protocol === 'file:'){ el.textContent = 'この開き方ではオフライン用の保存ができません。'; return; }
+  navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{
+    el.textContent = '✓ オフラインの準備ができています。電波のない場所でも、ホーム画面のアイコンから開けます。';
+  }).catch(()=>{ el.textContent = 'オフライン用の保存に失敗しました。sw.js がアップロードされているか確認してください。'; });
+})();
+
 /* ---------- 起動 ---------- */
 (async ()=>{
   try{
@@ -1236,11 +1487,11 @@ applyView();
     tracks = await idbReq(store('readonly').getAll());
     tracks.forEach(t=>{ if(t.use === undefined) t.use = true; });
   }catch(e){ await say('曲を保存する場所を開けませんでした。プライベートブラウズでは使えません。'); }
-  renderLib(); renderPlayBtn(); renderRpm();
+  renderLib(); renderPlayBtn(); renderRpm(); renderDJ();
 })();
 
 // 動作確認用の窓口
-window.__stage = {LV, cfg, applyView, beans: ()=>beanArr.map(b=>[b.mode, Math.round(Math.hypot(b.x-200,b.y-200)), Math.round(b.x), Math.round(b.y)]),get tracks(){ return tracks; }, setRpm, fit, analyzeTempo, get deck(){ return cur>=0 ? decks[cur] : null; }, get curTrack(){ return curTrack; }, get playing(){ return playing; }};
+window.__stage = {get X(){ return X; }, decks, prepare, go, autoNext, LV, cfg, applyView, beans: ()=>beanArr.map(b=>[b.mode, Math.round(Math.hypot(b.x-200,b.y-200)), Math.round(b.x), Math.round(b.y)]),get tracks(){ return tracks; }, setRpm, fit, analyzeTempo, get deck(){ return cur>=0 ? decks[cur] : null; }, get curTrack(){ return curTrack; }, get playing(){ return playing; }};
 })();
 </script>
 </body>
