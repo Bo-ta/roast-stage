@@ -3,7 +3,7 @@
    ・ネットがつながるときは最新版を取りにいき、保存し直す（3秒待ってもだめなら保存分を使う）
    ・レトロ版のドット文字（Google Fonts）は、一度読み込んだものを保存して使い回す
    ・取り込んだ曲はもともとiPadの中にあるので、ここでは扱わない */
-const CACHE = 'roast-stage-v3';
+const CACHE = 'roast-stage-v4';
 const CORE = ['./', './index.html', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

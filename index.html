@@ -198,8 +198,6 @@ body.display{cursor:none}
           <circle cx="200" cy="200" r="132" fill="none" stroke="#3a281b" stroke-width="2"/>
           <g id="blades" stroke="#c9a27a" stroke-width="9" stroke-linecap="round" fill="none"></g>
           <g id="beans" fill="#8a5a34"></g>
-          <circle cx="200" cy="200" r="14" fill="#c9a27a"/>
-          <circle cx="200" cy="200" r="5" fill="#24170e"/>
         </g>
         <path id="drum-lit" d="M329.9 275 A150 150 0 0 1 70.1 275" fill="none" stroke="#ff8a3a" stroke-width="7" stroke-linecap="round" opacity=".3" filter="url(#soft)"/>
         <g id="logs">
@@ -961,8 +959,9 @@ function drawBlades(){
   let s = ''; const n = cfg.blades;
   for(let i=0;i<n;i++){
     const a = i/n*Math.PI*2, c = Math.cos(a), sn = Math.sin(a);
-    const x1 = 200 + 22*c, y1 = 200 + 22*sn, x2 = 200 + 128*c, y2 = 200 + 128*sn;
-    const mx = 200 + 80*Math.cos(a+0.18), my = 200 + 80*Math.sin(a+0.18);
+    // 羽根はドラムの内壁に付いていて、内側へ少しだけ突き出している（中心には届かない）
+    const x1 = 200 + 148*c, y1 = 200 + 148*sn, x2 = 200 + 98*c, y2 = 200 + 98*sn;
+    const mx = (x1 + x2)/2, my = (y1 + y2)/2;
     s += `<path d="M${x1} ${y1} Q${mx} ${my} ${x2} ${y2}"/>`;
   }
   $('blades').innerHTML = s;
@@ -1111,10 +1110,9 @@ function drawRetro(t, dt, beats, playingNow, pulse){
   for(let i=0;i<24;i++){ const a = ang + i/24*Math.PI*2; px(cx + 35*Math.cos(a) - 0.5, cy + 35*Math.sin(a) - 0.5, '#120b07'); }
   for(let i=0;i<cfg.blades;i++){
     const a = ang + i/cfg.blades*Math.PI*2;
-    line(cx + 5*Math.cos(a), cy + 5*Math.sin(a), cx + 32*Math.cos(a), cy + 32*Math.sin(a), '#c9a27a');
-    line(cx + 5*Math.cos(a+0.05)+0.6, cy + 5*Math.sin(a+0.05)+0.6, cx + 32*Math.cos(a+0.03)+0.6, cy + 32*Math.sin(a+0.03)+0.6, '#a8835e');
+    line(cx + 37*Math.cos(a), cy + 37*Math.sin(a), cx + 25*Math.cos(a), cy + 25*Math.sin(a), '#c9a27a');
+    line(cx + 37*Math.cos(a+0.03)+0.6, cy + 37*Math.sin(a+0.03)+0.6, cx + 25*Math.cos(a+0.04)+0.6, cy + 25*Math.sin(a+0.04)+0.6, '#a8835e');
   }
-  rc.fillStyle = '#c9a27a'; rc.fillRect(cx-2, cy-2, 4, 4); rc.fillStyle = '#24170e'; rc.fillRect(cx-1, cy-1, 2, 2);
   // ---- 豆（4×3のドット。向きは横・縦・斜めの4通り）----
   beanArr.forEach((b, i)=>{
     const x = Math.round(b.x/PX), y = Math.round(b.y/PX);
