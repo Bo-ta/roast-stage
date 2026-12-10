@@ -9,6 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="焙煎ステージ">
 <meta name="theme-color" content="#160e09">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <title>焙煎ステージ｜TAKIBIST</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap">
@@ -342,6 +343,7 @@ body.display{cursor:none}
   <div class="note">購入した曲や、商用OKの音源を入れてください。曲はこのiPadの中だけに保存され、ネットには送りません。テンポは自動で測ります。倍や半分に取り違えたときは「×2」「÷2」で直せます。</div>
   <div id="lib"></div>
 
+  <button class="btn pri" id="install-app" style="width:100%;display:none;margin-bottom:8px">Macにアプリとしてインストール</button>
   <div class="note" id="sw-status">オフラインの準備を確認しています…</div>
   <h2>設定</h2>
   <div class="set"><span>見た目</span><select id="s-theme"><option value="real">リアル</option><option value="retro">レトロ（ドット）</option></select></div>
@@ -1829,6 +1831,12 @@ if(!VIEW && navigator.permissions && navigator.requestMIDIAccess){
   navigator.permissions.query({name:'midi'}).then(p=>{ if(p.state === 'granted') midiConnect(false); }).catch(()=>{});
 }
 renderMidi();
+
+/* ---------- アプリとしてインストール（MacのChrome） ---------- */
+let installEvt = null;
+window.addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); installEvt = e; $('install-app').style.display = ''; });
+window.addEventListener('appinstalled', ()=>{ installEvt = null; $('install-app').style.display = 'none'; toast('インストールしました。Launchpadやアプリケーションフォルダから開けます'); });
+$('install-app').onclick = async ()=>{ if(!installEvt) return; installEvt.prompt(); try{ await installEvt.userChoice; }catch(e){} installEvt = null; $('install-app').style.display = 'none'; };
 
 /* ---------- 2画面 ---------- */
 if(VIEW){
