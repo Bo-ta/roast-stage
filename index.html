@@ -1194,7 +1194,7 @@ setInterval(()=>{
   if(playing && dk && !X && dk.el.duration && isFinite(dk.el.duration)){
     const left = leftOf(dk), L = lead(dk);
     // 曲の終わりの手前で回転を測り直し、その結果で次の曲を選ぶ
-    if(cfg.autoMeasure && cfg.change && !measuring && !dk.measured && left <= L + 9.8 && left > L + 6 && Date.now() - lastMeasureEnd > 20000){
+    if(cfg.autoMeasure && cfg.change && ROAST.phase !== 'finished' && !measuring && !dk.measured && left <= L + 9.8 && left > L + 6 && Date.now() - lastMeasureEnd > 20000){
       dk.measured = true; measure(true);
     }
     // 自動ならここでつなぐ。手動でも、何もしないまま曲が終わりそうなら自動でつなぐ（無音にしない）
@@ -1907,6 +1907,7 @@ async function measure(auto){
     if(r > 1.75 && r < 2.3) res.rpm = Math.round(res.rpm/2*10)/10;
     else if(r > 0.43 && r < 0.57) res.rpm = Math.round(res.rpm*2*10)/10;
   }
+  if(auto && ROAST.phase === 'finished') return;   // FINISH後に終わった自動測定は使わない
   const d = lastDiag;
   $('rpm-status').dataset.diag = d ? `はっきりさ ${d.clarity.toFixed(2)}（0.15以上で判定）／音量 ${Math.round(d.db)}dB` : '';
   if(res){
@@ -1925,7 +1926,7 @@ async function measure(auto){
 }
 // 自動で測り直す
 setInterval(()=>{
-  if(cfg.autoMeasure && cfg.auto > 0 && playing && !measuring && Date.now() - Math.max(lastMeasureEnd, st.at) > cfg.auto*60000) measure(true);
+  if(cfg.autoMeasure && cfg.auto > 0 && ROAST.phase !== 'finished' && playing && !measuring && Date.now() - Math.max(lastMeasureEnd, st.at) > cfg.auto*60000) measure(true);
   if(st.rpm) renderRpm();
 }, 5000);
 
@@ -2147,7 +2148,7 @@ function roastFinish(){
   ROAST.phase = 'finished'; ROAST.spinT = 0; ROAST.fireT = 0;
   banner('FINISH'); applyPhaseView();
   lgEnd();
-  toast('焙煎完了：音楽はそのまま、ドラムと火をゆっくり落とします');
+  toast('焙煎完了：音楽はそのまま、ドラムと火をゆっくり落とします（回転のオート測定は止めます）');
 }
 $('rt-start').onclick = roastStart;
 $('rt-finish').onclick = roastFinish;
