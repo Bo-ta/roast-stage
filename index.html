@@ -1220,8 +1220,24 @@ const rt = {start:0, acc:0, running:false};
 /* ===== 2画面（Mac＋iPad）：操作用のウィンドウ → 表示用のウィンドウへ、画面の状態を送る ===== */
 const VIEW = new URLSearchParams(location.search).get('view') === 'display';
 const bc = ('BroadcastChannel' in window) ? new BroadcastChannel('roast-stage-view') : null;
-let R = null, lastSend = 0;          // 表示用：受け取った状態
-if(VIEW && bc){ bc.onmessage = e => { if(e.data && e.data.type === 'state'){ R = e.data; R.recv = Date.now(); } }; }
+let R = null, lastSend = 0, shownKey = null;   // 表示用：受け取った状態
+const SENDER = Math.random().toString(36).slice(2);
+/* 操作用の画面が2つ開いていると、表示用の画面に2つの状態が交互に届いてチラつく。
+   表示用は「再生中の1つ」に固定し、それが止まったときだけ別の画面に切り替える */
+const senders = {}; let pickedSender = null, dupWarnAt = 0;
+if(bc) bc.onmessage = e => {
+  const m = e.data; if(!m || m.type !== 'state') return;
+  const now = Date.now();
+  if(!VIEW){                                      // 操作用：ほかの操作用の画面に気づいたら知らせる
+    if(m.id !== SENDER && now - dupWarnAt > 15000){ dupWarnAt = now; toast('焙煎ステージの操作画面が2つ開いています。どちらか1つを閉じてください'); }
+    return;
+  }
+  senders[m.id] = {m, recv: now};
+  const alive = id => id && senders[id] && now - senders[id].recv < 2500;
+  if(!alive(pickedSender) || (m.playing && !senders[pickedSender].m.playing)) pickedSender = m.id;
+  if(m.id !== pickedSender) return;
+  R = m; R.recv = now;
+};
 
 function frame(now){
   const dt = Math.min(0.1, (now - lastT)/1000); lastT = now;
@@ -1235,8 +1251,8 @@ function frame(now){
       if(R.blades !== cfg.blades){ cfg.blades = R.blades; drawBlades(); }
       if(R.rpm !== st.rpm){ st.rpm = R.rpm; $('rpm-big').textContent = st.rpm ? st.rpm.toFixed(1) : '—'; $('shan-v').textContent = st.rpm ? Math.round(st.rpm*cfg.blades) : '—'; }
       const nowKey = R.now ? R.now.title + '|' + R.now.artist + '|' + R.now.note + '|' + R.now.tag + '|' + R.next : '';
-      if(nowKey !== R._shown){
-        R._shown = nowKey;
+      if(nowKey !== shownKey){
+        shownKey = nowKey;
         const tg = $('now-tag');
         $('now-title').textContent = R.now ? R.now.title : '—';
         $('now-artist').textContent = R.now ? R.now.artist : '';
@@ -1269,7 +1285,7 @@ function frame(now){
     if(bc && now - lastSend > 33){
       lastSend = now;
       const dk = curDeck();
-      bc.postMessage({type:'state', at: Date.now(), rpm: st.rpm, playing, beats: beatsNow,
+      bc.postMessage({type:'state', id: SENDER, at: Date.now(), rpm: st.rpm, playing, beats: beatsNow,
         bps: dk && dk.track && dk.track.bpm ? dk.track.bpm*dk.rate/60 : 0, bpm: bpmNow, prog, eq: eqTxt, eqOn,
         lv: Array.from(LV), rtMs: ms, rtRun: rt.running, listening: measuring,
         now: curTrack ? {title: curTrack.title || curTrack.name, artist: curTrack.artist || '', note: curTrack.note || '', tag: tagOf(curTrack)} : null,
