@@ -1,7 +1,7 @@
 {
-  "name": "焙煎ステージ｜TAKIBIST",
-  "short_name": "焙煎ステージ",
-  "description": "焙煎ドラムの回転に合わせて曲の速さを変えて流す",
+  "name": "TAKIBIBA Rotation",
+  "short_name": "Rotation",
+  "description": "焙煎ドラムの回転に合わせて曲の速さを変えて流す Roast DJ",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
