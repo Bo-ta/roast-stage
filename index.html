@@ -505,7 +505,7 @@ body.console .console-top{grid-template-columns:1fr minmax(290px,.85fr) 1fr}
         <button class="btn" id="rpm-clear">リセット</button>
         <button class="btn" id="rpm-p">＋1</button>
       </div>
-      <div class="note">端末をドラムの近くに置いて測ります。測っている間は音楽を小さくします（設定で変えられます）。</div>
+      <div class="note">マイクはドラムの近くに、スピーカーはマイクから離して置いてください。測っている間も音楽は流れたままです（設定で小さくすることもできます）。</div>
     </section>
 
     <section class="panel">
@@ -557,9 +557,7 @@ body.console .console-top{grid-template-columns:1fr minmax(290px,.85fr) 1fr}
       <div class="set"><span>シンプルなフェードの長さ</span><select id="s-fade"><option value="3">3秒</option><option value="6">6秒</option><option value="10">10秒</option><option value="15">15秒</option></select></div>
       <div class="set"><span>曲の変わり目で測り直す</span><input type="checkbox" id="s-change"></div>
       <div class="set"><span>曲の途中でも測り直す</span><select id="s-auto"><option value="0">しない</option><option value="1">1分ごと</option><option value="2">2分ごと</option><option value="3">3分ごと</option><option value="5">5分ごと</option></select></div>
-      <div class="set"><span>測るとき音楽を小さくする</span><input type="checkbox" id="s-duck"></div>
-      <div class="set"><span>小さくする量</span><select id="s-ducklevel"><option value="0.12">大きく（12%まで）</option><option value="0.3">少し（30%まで）</option><option value="0.55">ほんの少し（55%まで）</option></select></div>
-      <div class="set"><span>流している音楽を差し引いて聞く（試験的）</span><input type="checkbox" id="s-aec"></div>
+      <div class="set"><span>測っている間の音楽</span><select id="s-duckmode"><option value="keep">流し続ける</option><option value="0.55">少しだけ小さく（55%）</option><option value="0.3">小さく（30%）</option><option value="0.12">かなり小さく（12%）</option><option value="0">止める</option></select></div>
       <div class="set"><span>テンポフェーダーの幅</span><select id="s-temporange"><option value="8">±8%</option><option value="16">±16%</option><option value="24">±24%</option></select></div>
       <div class="set"><span>コントローラーのテンポフェーダーの向きを反対にする</span><input type="checkbox" id="s-tempoinv"></div>
       <div class="set"><span>焙煎タイマーを表示</span><input type="checkbox" id="s-timer"></div>
@@ -580,7 +578,7 @@ body.console .console-top{grid-template-columns:1fr minmax(290px,.85fr) 1fr}
 'use strict';
 const $ = id => document.getElementById(id);
 const CFG_KEY = 'roast-stage-v1';
-const DEF = {autoMeasure:true, duckLevel:0.12, aec:false, tempoRange:16, tempoInvert:false, midiLed:false, mix:'auto', style:'dj', djBeats:16, lowAuto:true, theme:'real', meter:true, blades:3, mode:'auto', stretch:8, fade:6, vol:0.85, auto:0, change:true, duck:true, timer:true,
+const DEF = {autoMeasure:true, duckMode:'keep', duckTo:0, duckLevel:0.12, aec:false, tempoRange:16, tempoInvert:false, midiLed:false, mix:'auto', style:'dj', djBeats:16, lowAuto:true, theme:'real', meter:true, blades:3, mode:'auto', stretch:8, fade:6, vol:0.85, auto:0, change:true, duck:true, timer:true,
   guide:'このBGMは、焙煎ドラムの回転（豆の音）に合わせて、速さを変えて流しています。'};
 let cfg = DEF;
 try{ cfg = Object.assign({}, DEF, JSON.parse(localStorage.getItem(CFG_KEY)||'{}')); }catch(e){}
@@ -752,7 +750,8 @@ function renderRpm(){
   $('shan-v').textContent = st.rpm ? Math.round(shan()) : '—';
   if(!st.rpm){ $('rpm-status').textContent = 'まだ測っていません'; return; }
   const ago = Math.round((Date.now()-st.at)/60000);
-  $('rpm-status').textContent = `${st.rpm} rpm（シャン ${Math.round(shan())}／分）・${st.src}で測定・${ago ? ago+'分前' : 'たった今'}`;
+  const dg = $('rpm-status').dataset.diag;
+  $('rpm-status').textContent = `${st.rpm} rpm（シャン ${Math.round(shan())}／分）・${st.src}で測定・${ago ? ago+'分前' : 'たった今'}` + (dg && st.src.startsWith('音') ? `　［${dg}］` : '');
 }
 
 /* ---------- 曲と回転の合わせ方 ---------- */
@@ -1716,7 +1715,7 @@ function tempoFromEnvelope(ts, rms){
   return {rpm: Math.round(600/pick.Pr)/10, clarity: pick.score};
 }
 
-let measuring = false, lastMeasureEnd = 0;
+let measuring = false, lastMeasureEnd = 0, lastDiag = null;
 async function measure(auto){
   if(measuring) return; measuring = true; $('listening').classList.add('on');
   ensureAudio();
@@ -1724,15 +1723,17 @@ async function measure(auto){
   let stream;
   try{
     try{ if(navigator.audioSession) navigator.audioSession.type = 'play-and-record'; }catch(e){}
-    stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:!!cfg.aec, noiseSuppression:false, autoGainControl:false}});
+    stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false}});
   }catch(e){
     try{ if(navigator.audioSession) navigator.audioSession.type = 'playback'; }catch(e2){}
     measuring = false; $('listening').classList.remove('on');
     if(!auto) await say('マイクの使用が許可されませんでした。iPadの設定でマイクを許可してから、もう一度お試しください。');
     return;
   }
-  const ducked = playing && cfg.duck;
-  if(ducked) ramp(duck.gain, Number(cfg.duckLevel) || 0.12, 0.6);
+  // スピーカーとマイクが離れていれば、音楽は流したままで測れる（エコーキャンセルは豆の音まで消すので使わない）
+  const ducked = playing && cfg.duckMode !== 'keep';
+  const duckTo = ducked ? Number(cfg.duckMode) || 0 : 1;
+  if(ducked) ramp(duck.gain, Math.max(0.0001, duckTo), 0.6);
   const src = actx.createMediaStreamSource(stream);
   const an = actx.createAnalyser(); an.fftSize = 1024; an.smoothingTimeConstant = 0;
   src.connect(an);
@@ -1740,7 +1741,7 @@ async function measure(auto){
   const b0 = Math.ceil(1500/binHz), b1 = Math.min(an.frequencyBinCount-1, Math.floor(8000/binHz));
   const band = new Float32Array(b1-b0+1);
   const DUR = 8000, start = performance.now() + (ducked ? 600 : 0);
-  const ts = [], rms = []; let peak = 1e-4;
+  const ts = [], rms = [], levelDb = [];
   const res = await new Promise(resolve=>{
     function step(){
       const now = performance.now(), el = now - start;
@@ -1750,14 +1751,17 @@ async function measure(auto){
       band.sort();
       const r = Math.pow(10, band[band.length>>1]/20);
       if(el > 300){ ts.push(now); rms.push(r); }
-      peak = Math.max(peak*0.995, r);
-      $('level-i').style.width = Math.min(100, r/peak*100) + '%';
+      const db = band[band.length>>1];                     // マイクの音の大きさ（固定の目盛り：-100dB〜-30dB）
+      $('level-i').style.width = Math.max(0, Math.min(100, (db + 100) / 70 * 100)) + '%';
+      levelDb.push(db);
       if(el < DUR) requestAnimationFrame(step);
       else{
         try{ src.disconnect(); }catch(e){}
         stream.getTracks().forEach(t=>t.stop());
         try{ if(navigator.audioSession) navigator.audioSession.type = 'playback'; }catch(e){}
         const r2 = tempoFromEnvelope(ts, rms);
+        lastDiag = {clarity: r2 ? r2.clarity : 0, rpm: r2 ? r2.rpm : null,
+          db: levelDb.length ? levelDb.slice().sort((a,b)=>a-b)[levelDb.length>>1] : -160, music: playing && duckTo > 0};
         resolve(r2 && r2.clarity >= 0.15 ? r2 : null);
       }
     }
@@ -1766,12 +1770,26 @@ async function measure(auto){
   if(ducked) ramp(duck.gain, 1, 1.2);
   btn.textContent = label; $('level-i').style.width = '0%';
   measuring = false; lastMeasureEnd = Date.now(); $('listening').classList.remove('on');
+  if(res && playing && st.rpm){
+    // 音楽がまだ聞こえていると、曲の細かい刻みに引っぱられて「倍」や「半分」に取り違えやすい。
+    // ドラムの速さが一度に倍や半分に変わることはまずないので、そう見えたら前の回転に近い方へ直す
+    const r = res.rpm / st.rpm;
+    if(r > 1.75 && r < 2.3) res.rpm = Math.round(res.rpm/2*10)/10;
+    else if(r > 0.43 && r < 0.57) res.rpm = Math.round(res.rpm*2*10)/10;
+  }
+  const d = lastDiag;
+  $('rpm-status').dataset.diag = d ? `はっきりさ ${d.clarity.toFixed(2)}（0.15以上で判定）／音量 ${Math.round(d.db)}dB` : '';
   if(res){
     const before = st.rpm;
     setRpm(res.rpm, auto ? '音（自動）' : '音');
     if(auto && before) $('rpm-status').textContent += `（前回 ${before} → 今回 ${res.rpm}）`;
   }
-  else if(!auto) await say('回転をうまく拾えませんでした。iPadをドラムに近づけて、もう一度お試しください。タップでも測れます。');
+  else if(!auto){
+    const why = !d ? '' : d.db < -85 ? '\n\n原因の目安：マイクの音がとても小さいです（' + Math.round(d.db) + 'dB）。別のマイクが選ばれていないか、Macの「サウンド」→「入力」とChromeのマイク設定を確認してください。'
+      : d.music ? '\n\n原因の目安：豆の音と音楽が混ざっている可能性があります（はっきりさ ' + d.clarity.toFixed(2) + '）。マイクをドラムに近づけ、スピーカーから離してください。それでも拾えないときは、設定の「測っている間の音楽」を「小さく」にしてください。'
+      : '\n\n原因の目安：豆の音の刻みがはっきりしません（はっきりさ ' + d.clarity.toFixed(2) + '、0.15以上が必要）。マイクをドラムに近づけてください。';
+    await say('回転をうまく拾えませんでした。もう一度お試しください。タップでも測れます。' + why);
+  }
 }
 // 自動で測り直す
 setInterval(()=>{
@@ -2009,10 +2027,8 @@ bindSet('s-mode', 'mode', String, ()=>{ renderLib(); retune(); });
 bindSet('s-stretch', 'stretch', Number, ()=>{ renderLib(); retune(); });
 bindSet('s-fade', 'fade', Number);
 bindSet('s-auto', 'auto', Number);
-bindSet('s-duck', 'duck', Boolean);
 bindSet('s-change', 'change', Boolean);
-bindSet('s-ducklevel', 'duckLevel', Number);
-bindSet('s-aec', 'aec', Boolean);
+bindSet('s-duckmode', 'duckMode', String);
 bindSet('s-temporange', 'tempoRange', Number, ()=>{ applyTempoRange(); renderDecks(true); });
 bindSet('s-tempoinv', 'tempoInvert', Boolean);
 function setAutoMeasure(on){
