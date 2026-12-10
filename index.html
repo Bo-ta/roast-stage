@@ -207,6 +207,8 @@ body.display{cursor:none}
 .tempo b{font-size:12px;font-family:"SF Mono",Menlo,monospace;color:var(--acc)}
 .tfader{writing-mode:vertical-lr;direction:rtl;width:30px;height:118px;accent-color:var(--acc);cursor:ns-resize}
 .tauto{font-size:10px;font-weight:800;letter-spacing:.06em;border-radius:6px;padding:4px 6px;background:#2a2420;border:1px solid #4a3f37;color:var(--muted)}
+.torig{font-size:10px;font-weight:700;border-radius:6px;padding:4px 6px;background:#2a2420;border:1px solid #4a3f37;color:var(--cream)}
+.torig.going{background:#4a3a2a;border-color:var(--acc);color:var(--acc)}
 .tauto.on{background:var(--acc);color:#120c08;border-color:var(--acc)}
 .deck-btns{display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:8px}
 .dbtn{background:#2a2420;border:1px solid #4a3f37;border-radius:10px;padding:12px 6px;font-weight:700;font-size:14px;letter-spacing:.06em}
@@ -375,6 +377,7 @@ body.console .console-top{grid-template-columns:1fr minmax(290px,.85fr) 1fr}
             <input type="range" class="tfader" data-d="0" min="-16" max="16" step="0.1" value="0" title="上で速く、下で遅く">
             <b id="tpv-0">0.0%</b>
             <button class="tauto on" data-d="0" id="tau-0">AUTO</button>
+            <button class="torig" data-d="0" id="tor-0" title="ゆっくり原曲のBPMに戻します">原曲へ</button>
           </div>
         </div>
         <div class="deck-btns">
@@ -429,6 +432,7 @@ body.console .console-top{grid-template-columns:1fr minmax(290px,.85fr) 1fr}
             <input type="range" class="tfader" data-d="1" min="-16" max="16" step="0.1" value="0" title="上で速く、下で遅く">
             <b id="tpv-1">0.0%</b>
             <button class="tauto on" data-d="1" id="tau-1">AUTO</button>
+            <button class="torig" data-d="1" id="tor-1" title="ゆっくり原曲のBPMに戻します">原曲へ</button>
           </div>
         </div>
         <div class="deck-btns">
@@ -788,7 +792,7 @@ function ensureAudio(){
     const g = actx.createGain(); g.gain.value = 0;
     src.connect(low); low.connect(mid); mid.connect(high); high.connect(filt); filt.connect(ch); ch.connect(g); g.connect(mix);
     const dk = {el, low, mid, high, filt, ch, g, url:null, track:null, rate:1, glide:1, base:1, measured:false,
-      k:{high:.5, mid:.5, low:.5, filt:.5, vol:1}, autoLow:0, nudge:0, nudgeHold:0, override:null, tTake:false};
+      k:{high:.5, mid:.5, low:.5, filt:.5, vol:1}, autoLow:0, nudge:0, nudgeHold:0, override:null, tTake:false, slow:false, synced:false};
     el.addEventListener('ended', ()=>onEnded(dk));
     decks.push(dk);
   }
@@ -882,7 +886,7 @@ async function loadDeck(dk, t){
   dk.g.gain.cancelScheduledValues(actx.currentTime); dk.g.gain.value = 0;
   dk.autoLow = 0; applyEQ(dk, 0.01);
   // 新しい曲はAUTO（豆の音に合わせる）から始める。ただし相手のデッキを手でテンポ操作中なら、そのテンポに合わせる
-  dk.override = null; dk.tTake = false;
+  dk.override = null; dk.tTake = false; dk.slow = false; dk.synced = false;
   const other = decks[1 - decks.indexOf(dk)];
   if(other && other.track && other.override != null && other.track.bpm && t.bpm){
     const m = [0.5,1,2].reduce((a,b)=> Math.abs(Math.log(tempoOf(other)*b/t.bpm)) < Math.abs(Math.log(tempoOf(other)*a/t.bpm)) ? b : a);
@@ -924,6 +928,7 @@ async function prepare(t, auto){
 function go(beatsLen){
   if(!X) return;
   const out = X.out;
+  if(X.inc.el.paused){ const inc = X.inc; inc.el.play().catch(()=>{}); setTimeout(()=>{ if(X && X.inc === inc) alignNow(inc, out); }, 120); }
   const len = X.dj ? (beatsLen || cfg.djBeats) * 60 / tempoOf(out) : cfg.fade;
   X.rate = (1 - X.f) > 0 ? 1/len : 10;
   X.waitUntil = 0; xfEngaged = false;
@@ -1036,8 +1041,17 @@ setInterval(()=>{
   const now = performance.now(), dt = Math.min(0.2, (now - lastTick)/1000); lastTick = now;
   decks.forEach(dk=>{
     if(!dk.track || dk.el.paused) return;
-    const target = dk.override != null ? dk.override : dk.base;
-    const step = dk.override != null ? 0.004 : 0.001;       // 手で動かしたテンポには早めに追いつく
+    let target = dk.override != null ? dk.override : dk.base;
+    // 相手に合わせて動いているデッキは、相手の「いまの」テンポについていく（原曲へゆっくり戻すときも一緒に動く）
+    const o = decks[1 - decks.indexOf(dk)];
+    if(dk.synced && o && o.track && o.track.bpm && dk.track.bpm && !o.el.paused){
+      const ot = o.track.bpm * o.glide;
+      const m = [0.5,1,2].reduce((a,b)=> Math.abs(Math.log(ot*b/dk.track.bpm)) < Math.abs(Math.log(ot*a/dk.track.bpm)) ? b : a);
+      target = dk.override = ot*m/dk.track.bpm;
+    }
+    // 原曲へゆっくり戻すときは1秒に約0.6%、手で動かしたテンポには早めに、自動の追従はふつうの速さで
+    const step = dk.slow ? 0.0003 : dk.override != null ? 0.004 : 0.001;
+    if(dk.slow && Math.abs(dk.glide - target) <= 0.0005){ dk.slow = false; if(typeof toast === 'function') toast(`デッキ${'AB'[decks.indexOf(dk)]}が原曲のBPMに戻りました`); }
     if(Math.abs(dk.glide - target) > 0.0005) dk.glide += Math.sign(target - dk.glide) * Math.min(step, Math.abs(target - dk.glide));
     let r = dk.glide;
     if(dk.nudge){ r *= 1 + dk.nudge; dk.nudge *= 0.8; if(Math.abs(dk.nudge) < 0.0005) dk.nudge = 0; }
@@ -1054,7 +1068,7 @@ setInterval(()=>{
       if(X.f >= 1){ finishMix(); return; }
     }
     // 手動で止めたまま、いまの曲が終わりそうなら仕上げる
-    if(!X.rate && leftOf(X.out) < 2.5){ X.rate = 1/2; X.waitUntil = 0; }
+    if(!X.rate && leftOf(X.out) < 2.5){ X.rate = 1/2; X.waitUntil = 0; if(X.inc.el.paused) X.inc.el.play().catch(()=>{}); }
   }
   const dk = curDeck();
   if(playing && dk && !X && dk.el.duration && isFinite(dk.el.duration)){
@@ -1813,16 +1827,17 @@ function setTempo(d, pct, src){
   if(X && X.inc === dk) dk.nudgeHold = performance.now() + 800;
   // 相手のデッキがAUTOのまま一緒に流れているなら、相手も同じテンポに合わせる（DJのSYNC）
   const o = decks[1 - d];
-  if(o && o.track && o.override == null && !o.el.paused && o.track.bpm && dk.track.bpm){
+  dk.slow = false; dk.synced = false;
+  if(o && o.track && (o.override == null || o.synced) && !o.el.paused && o.track.bpm && dk.track.bpm){
     const m = [0.5,1,2].reduce((a,b)=> Math.abs(Math.log(dk.track.bpm*dk.override*b/o.track.bpm)) < Math.abs(Math.log(dk.track.bpm*dk.override*a/o.track.bpm)) ? b : a);
-    o.override = dk.track.bpm*dk.override*m/o.track.bpm;
+    o.override = dk.track.bpm*dk.override*m/o.track.bpm; o.synced = true;
   }
   clearTimeout(planTm); planTm = setTimeout(()=>{ planNext(true); renderDJ(); renderLib(); }, 400);
   renderDecks(true);
 }
 let planTm = null;
 function clearTempo(d){
-  [d, 1 - d].forEach(i=>{ const dk = decks[i]; if(dk){ dk.override = null; dk.tTake = false; } });
+  [d, 1 - d].forEach(i=>{ const dk = decks[i]; if(dk){ dk.override = null; dk.tTake = false; dk.slow = false; dk.synced = false; } });
   retune(); planNext(true); renderDJ(); renderLib(); renderDecks(true); toast('テンポを豆の音に合わせる（AUTO）に戻しました');
 }
 document.querySelectorAll('.tfader').forEach(inp=>{
@@ -1830,6 +1845,18 @@ document.querySelectorAll('.tfader').forEach(inp=>{
   inp.addEventListener('dblclick', ()=>clearTempo(+inp.dataset.d));
 });
 document.querySelectorAll('.tauto').forEach(b=>b.addEventListener('click', ()=>clearTempo(+b.dataset.d)));
+function toOriginal(d){
+  ensureAudio();
+  const dk = decks[d]; if(!dk || !dk.track){ toast('このデッキには曲が入っていません'); return; }
+  dk.override = 1; dk.slow = true; dk.synced = false; dk.tTake = false;
+  const o = decks[1 - d];                                    // 相手のデッキが一緒に流れていれば、ついてこさせる
+  if(o && o.track && !o.el.paused && (o.override == null || o.synced)) o.synced = true;
+  const sec = Math.abs(dk.glide - 1) / 0.0003 * 0.05;
+  toast(`デッキ${'AB'[d]}を原曲のBPM（${dk.track.bpm.toFixed(1)}）へゆっくり戻します（約${Math.max(1, Math.round(sec))}秒）`);
+  clearTimeout(planTm); planTm = setTimeout(()=>{ planNext(true); renderDJ(); renderLib(); }, 400);
+  renderDecks(true);
+}
+document.querySelectorAll('.torig').forEach(b=>b.addEventListener('click', ()=>toOriginal(+b.dataset.d)));
 function applyTempoRange(){
   document.querySelectorAll('.tfader').forEach(inp=>{ inp.min = -cfg.tempoRange; inp.max = cfg.tempoRange; });
 }
@@ -1846,7 +1873,7 @@ function renderDecks(force){
     $('da-'+d).textContent = t ? (t.artist || '') : '';
     let state = '—';
     if(active){
-      if(X && X.inc === dk) state = X.f < 0.01 ? (X.rate ? 'まもなく MIX' : 'CUE（音量0で待機）') : `MIX ${Math.round(X.f*100)}%`;
+      if(X && X.inc === dk) state = dk.el.paused ? '一時停止中' : X.f < 0.01 ? (X.rate ? 'まもなく MIX' : 'CUE（音量0で待機）') : `MIX ${Math.round(X.f*100)}%`;
       else if(d === cur) state = playing ? 'ON AIR' : '一時停止';
     }
     $('ds-'+d).textContent = state;
@@ -1869,7 +1896,9 @@ function renderDecks(force){
     if(document.activeElement !== tf) tf.value = Math.max(-cfg.tempoRange, Math.min(cfg.tempoRange, (dk && dk.override != null ? (dk.override - 1)*100 : pct)));
     $('tpv-'+d).textContent = (pct >= 0 ? '+' : '') + pct.toFixed(1) + '%';
     $('tau-'+d).classList.toggle('on', !dk || dk.override == null);
-    $('tau-'+d).textContent = (!dk || dk.override == null) ? 'AUTO' : '手動';
+    $('tau-'+d).textContent = (!dk || dk.override == null) ? 'AUTO' : dk.synced ? 'SYNC' : '手動';
+    $('tor-'+d).classList.toggle('going', !!(dk && dk.slow));
+    $('tor-'+d).textContent = dk && dk.slow ? '戻し中…' : '原曲へ';
     tf.disabled = !active;
     const ang = active ? (el.currentTime * 200) % 360 : 0;            // ジョグの目印（33回転のレコードのように回る）
     document.querySelector('#pl-'+d+' .platter-mark').style.transform = `rotate(${ang}deg)`;
@@ -1982,6 +2011,7 @@ async function userXfader(v, src){
     if(!X) return;
   }
   X.rate = null; X.waitUntil = 0; X.f = xfToF(v); applyFader();
+  if(X.f > 0.02 && X.inc.el.paused){ const inc = X.inc; inc.el.play().catch(()=>{}); setTimeout(()=>{ if(X && X.inc === inc) alignNow(inc, X.out); }, 120); }
   if(X.f >= 0.995) finishMix();
   else if(X.f <= 0.002 && src === 'ui'){ /* 戻しきっても準備した曲は残す */ }
   renderDJStatus();
@@ -2033,7 +2063,7 @@ const ACTIONS = [
   ['jogA','デッキA ジョグ（回して拍を前後に微調整）','rel'], ['jogB','デッキB ジョグ（回して拍を前後に微調整）','rel'],
   ['autoMix','自動でつなぐ','btn'], ['swapLow','低音入替','btn'],
   ['measure','8秒聞いて回転を測る','btn'], ['tap','タップで回転を測る（1回転ごと）','btn'],
-  ['modeToggle','自動／自分でつなぐ を切り替え','btn'], ['amToggle','オート測定 ON／OFF','btn'], ['autoTempo','テンポをAUTOに戻す','btn'], ['cancel','準備した曲の取り消し','btn'],
+  ['modeToggle','自動／自分でつなぐ を切り替え','btn'], ['amToggle','オート測定 ON／OFF','btn'], ['autoTempo','テンポをAUTOに戻す','btn'], ['origA','デッキA 原曲のBPMへゆっくり戻す','btn'], ['origB','デッキB 原曲のBPMへゆっくり戻す','btn'], ['cancel','準備した曲の取り消し','btn'],
 ];
 const ACT = Object.fromEntries(ACTIONS.map(a=>[a[0], {label:a[1], kind:a[2]}]));
 let midiMap = {};
@@ -2149,6 +2179,11 @@ async function runButton(act){
     case 'playA': case 'playB': {
       const d = deckOf(act);
       if(d === cur || cur < 0){ if(cur < 0){ const t = selected(); if(t) await startFresh(t, d); } else await play(); }
+      else if(X && X.inc === decks[d]){                     // 待機中・つなぎ中のデッキ：そのデッキだけ一時停止／再開
+        const dk = decks[d];
+        if(dk.el.paused){ try{ await dk.el.play(); }catch(e){} setTimeout(()=>{ if(X && X.inc === dk) alignNow(dk, X.out); }, 120); toast(`デッキ${'AB'[d]}を再開しました（拍を合わせ直しました）`); }
+        else { dk.el.pause(); toast(`デッキ${'AB'[d]}を一時停止しました`); }
+      }
       else if(!X && playing){ const t = selected(); if(t){ await prepare(t, false); toast(`デッキ${'AB'[d]}：${t.title||t.name}（音量0で拍を合わせて再生中）`); } }
       break;
     }
@@ -2174,6 +2209,8 @@ async function runButton(act){
     case 'cancel': cancelPrepared(false); break;
     case 'amToggle': setAutoMeasure(!cfg.autoMeasure); break;
     case 'autoTempo': clearTempo(cur < 0 ? 0 : cur); break;
+    case 'origA': toOriginal(0); break;
+    case 'origB': toOriginal(1); break;
   }
   ledUpdate();
 }
