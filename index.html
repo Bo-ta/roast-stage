@@ -34,6 +34,7 @@ button{cursor:pointer}
 #banner-t{font-size:min(22vw,26vh);font-weight:800;letter-spacing:.12em;color:var(--ember2);opacity:0;transform:scale(.85);
   text-shadow:0 0 40px rgba(232,132,60,.55),0 4px 0 rgba(0,0,0,.4)}
 #banner.on #banner-t{animation:bannerIn 3.2s ease-out forwards}
+#banner.long #banner-t{font-size:min(12vw,16vh);white-space:nowrap}
 #banner.fin #banner-t{color:var(--cream);text-shadow:0 0 40px rgba(255,200,140,.45),0 4px 0 rgba(0,0,0,.4)}
 @keyframes bannerIn{0%{opacity:0;transform:scale(.7)}12%{opacity:1;transform:scale(1.04)}22%{transform:scale(1)}78%{opacity:1}100%{opacity:0;transform:scale(1.02)}}
 body.retro #banner-t{font-family:"DotGothic16","Osaka-Mono",monospace;font-weight:400;letter-spacing:.08em;color:#ffd27a;text-shadow:.06em .06em 0 #7a2a10,.12em .12em 0 #2a0f05}
@@ -272,6 +273,40 @@ body.console #preview-slot{display:block;flex:none;margin-top:10px;border:1px so
 #preview-slot span{position:absolute;left:8px;bottom:6px;font-size:11px;color:var(--muted);z-index:40;position:absolute}
 body.console #stage{z-index:35;pointer-events:none;border-radius:12px;overflow:hidden}
 body.console .console-top{grid-template-columns:1fr minmax(290px,.85fr) 1fr}
+
+/* ===== 焙煎ログ ===== */
+.logp{background:linear-gradient(180deg,#1f1611,#150f0b);border:1px solid #3a2a1e;border-radius:16px;padding:12px 14px;margin-top:10px}
+.logp-head{display:flex;justify-content:space-between;align-items:center}
+.logp-head h2{margin:0}
+.lg-sync{font-size:12px;color:var(--muted)}
+.lg-sync.ok{color:var(--ok)} .lg-sync.ng{color:var(--warn)}
+.logp-body{display:grid;grid-template-columns:1fr;gap:12px;margin-top:8px}
+body.console .logp-body{grid-template-columns:minmax(220px,.8fr) 1.4fr minmax(200px,.9fr)}
+.lg-el{font-family:"SF Mono",Menlo,monospace;font-size:52px;line-height:1;color:var(--ember2);font-variant-numeric:tabular-nums}
+.lg-subs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;min-height:24px}
+.lg-subs span{font-size:12px;background:#2a1d14;border:1px solid #4a3424;border-radius:999px;padding:3px 9px;font-variant-numeric:tabular-nums}
+.lg-subs span.live{border-color:var(--ember);color:var(--ember2)}
+.lg-fin{border-color:var(--ember);color:var(--ember2)}
+.lg-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lg-grid label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
+.lg-grid label.w2{grid-column:span 2}
+.lg-grid input,.lg-grid select,.lg-grid textarea{background:#2c1e14;border:1px solid #4a3424;border-radius:8px;padding:8px;font-size:15px;color:var(--cream)}
+.lg-hint{font-size:12px;margin-top:6px;min-height:16px;color:var(--muted)} .lg-hint.ok{color:var(--ok)} .lg-hint.warn{color:var(--warn)}
+.lg-ev{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.lg-ev button{background:#2c1e14;border:1px solid #5a4030;border-radius:12px;padding:14px 6px;font-size:15px;font-weight:700}
+.lg-ev button.done{background:#3a2a1e;color:var(--muted);border-color:#3a2a1e}
+.lg-ev button.crack{border-color:var(--ember);color:var(--ember2)}
+.lg-ev button.crack.on{background:var(--ember);color:#1b100a}
+.lg-ev button.fire{border-color:#7a5a3e;color:#e2bf96}
+.lg-ev button.cx{font-size:12px;padding:8px 4px;color:var(--muted);font-weight:400}
+.lg-ev button:active{filter:brightness(1.4)}
+#lg-list,#lg-recent{display:flex;flex-direction:column;gap:3px;max-height:180px;overflow-y:auto}
+.lg-item{display:flex;justify-content:space-between;font-size:13px;border-bottom:1px solid #2a1d14;padding:3px 0}
+.lg-item b{font-family:"SF Mono",Menlo,monospace;font-weight:400;color:var(--ember2)}
+.lg-durs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.lg-durs span{font-size:13px;background:#2a1d14;border-radius:8px;padding:5px 9px}
+.lg-plan{display:flex;align-items:center;gap:8px;font-size:14px;margin-top:8px}
+.lg-more{margin-top:8px}
 </style>
 </head>
 <body>
@@ -373,6 +408,84 @@ body.console .console-top{grid-template-columns:1fr minmax(290px,.85fr) 1fr}
   </div>
 
   <div id="c-main">
+    <!-- ===== 焙煎ログ ===== -->
+    <section class="panel logp" id="log-panel">
+      <div class="logp-head"><h2>焙煎ログ</h2><span id="lg-sync" class="lg-sync"></span></div>
+      <div class="logp-body">
+        <div class="logp-time">
+          <div class="lg-el" id="lg-el">00:00</div>
+          <div class="lg-subs" id="lg-subs"></div>
+          <div class="grid2" style="margin-top:8px">
+            <button class="btn pri big" id="rt-start">START</button>
+            <button class="btn big lg-fin" id="rt-finish">FINISH</button>
+          </div>
+          <div class="note" id="lg-phase-note">豆を入力してSTART。FINISHで、音楽は流したままドラムと火がゆっくり落ちます。</div>
+          <details class="lg-more"><summary class="note">タイマーの一時停止・リセット</summary>
+            <div class="grid2"><button class="btn" id="rt-pause">一時停止</button><button class="btn" id="rt-reset">リセット</button></div></details>
+        </div>
+
+        <div class="logp-mid">
+          <div id="lg-setup">
+            <div class="lg-grid">
+              <label class="w2">豆の種類<input id="lg-bean" list="lg-beans" placeholder="例：マンデリン" autocomplete="off"></label>
+              <label>生豆(g)<input id="lg-green" type="number" inputmode="decimal" placeholder="650"></label>
+              <label>バッチ<input id="lg-batch" type="number" min="1" inputmode="numeric"></label>
+              <label class="w2">焙煎機<select id="lg-roaster"><option>ユニオン サンプルロースター</option><option>コリンズ 2kg</option><option value="">なし・その他</option></select></label>
+            </div>
+            <div class="lg-hint" id="lg-hint"></div>
+            <details><summary class="note">天気・薪・産地など（任意）</summary>
+              <div class="lg-grid">
+                <label>気温(℃)<input id="lg-temp" type="number" inputmode="decimal"></label>
+                <label>天気<select id="lg-weather"><option value=""></option><option>晴れ</option><option>くもり</option><option>雨</option><option>雪</option></select></label>
+                <label>風<select id="lg-wind"><option value=""></option><option>無風</option><option>弱い</option><option>やや強い</option><option>強い</option></select></label>
+                <label>薪<input id="lg-wood" placeholder="例：クヌギ"></label>
+                <label>産地<input id="lg-origin"></label>
+                <label>精製<input id="lg-process" placeholder="例：ナチュラル"></label>
+              </div>
+            </details>
+            <datalist id="lg-beans"></datalist>
+          </div>
+          <div id="lg-run" style="display:none">
+            <div class="lg-ev">
+              <button data-ev="yellowing">黄変</button>
+              <button data-ev="foxColor">狐色</button>
+              <button data-ev="sweetAroma">甘い香り</button>
+              <button data-crack="1" class="crack">1ハゼ 開始</button>
+              <button data-crack="2" class="crack">2ハゼ 開始</button>
+              <button data-fire="add" class="fire">薪追加</button>
+              <button data-fire="reduce" class="fire">薪間引き</button>
+              <button data-cancel="1" class="cx" style="display:none">1ハゼ取消</button>
+              <button data-cancel="2" class="cx" style="display:none">2ハゼ取消</button>
+            </div>
+            <div class="note" id="lg-run-bean"></div>
+          </div>
+          <div id="lg-after" style="display:none">
+            <div class="lg-durs" id="lg-durs"></div>
+            <div class="lg-grid">
+              <label>焙煎後(g)<input id="lg-roasted" type="number" inputmode="decimal"></label>
+              <label>冷却(分)<input id="lg-cool" type="number" inputmode="decimal"></label>
+              <label class="w2">メモ<textarea id="lg-notes" rows="2"></textarea></label>
+            </div>
+            <label class="lg-plan"><input type="checkbox" id="lg-toplan"> 焙煎計画の焙煎記録に送る</label>
+            <div class="lg-hint" id="lg-plan-hint"></div>
+            <div class="grid2" style="margin-top:8px"><button class="btn pri" id="lg-save">記録を保存</button><button class="btn" id="lg-discard">破棄</button></div>
+          </div>
+        </div>
+
+        <div class="logp-list">
+          <div class="note" style="margin:0 0 4px">記録</div>
+          <div id="lg-list"></div>
+          <div class="note" style="margin:10px 0 4px">最近の焙煎</div>
+          <div id="lg-recent"></div>
+        </div>
+      </div>
+      <details class="lg-more"><summary class="note">焙煎ログ・焙煎計画との共有の設定</summary>
+        <div class="note" id="lg-sync-detail"></div>
+        <div class="row"><input id="lg-token" type="password" class="grow" placeholder="GitHubのトークン（焙煎計画と同じもの）" autocomplete="off" style="background:#2c1e14;border:1px solid #4a3424;border-radius:8px;padding:9px"><button class="btn" id="lg-connect">つなぐ</button></div>
+        <div class="note">同じブラウザで焙煎ログか焙煎計画をすでにつないでいれば、ここでの設定は不要です。</div>
+      </details>
+    </section>
+
     <!-- ===== デッキA ／ ミキサー ／ デッキB ===== -->
     <div class="console-top">
       <section class="deck" data-d="0">
@@ -508,18 +621,6 @@ body.console .console-top{grid-template-columns:1fr minmax(290px,.85fr) 1fr}
       <div class="note">マイクはドラムの近くに、スピーカーはマイクから離して置いてください。測っている間も音楽は流れたままです（設定で小さくすることもできます）。</div>
     </section>
 
-    <section class="panel">
-      <h2>焙煎タイマー</h2>
-      <div class="grid3">
-        <button class="btn pri" id="rt-start">START（開始）</button>
-        <button class="btn" id="rt-pause">一時停止</button>
-        <button class="btn" id="rt-reset">リセット</button>
-      </div>
-      <button class="btn big" id="rt-finish" style="width:100%;margin-top:8px;border-color:var(--ember);color:var(--ember2)">FINISH（焙煎完了）</button>
-      <div class="note">FINISHを押すと、音楽は流したまま、画面のドラムがゆっくり止まり、火が熾火まで落ちます。次にSTARTを押すと、ドラムと火が元に戻ります。</div>
-      <div style="display:none">
-      </div>
-    </section>
 
     <section class="panel">
       <h2>お客さん向けの画面（2画面）</h2>
@@ -741,7 +842,7 @@ const st = {rpm:null, src:'', at:0};
 const shan = () => st.rpm ? st.rpm * cfg.blades : null;
 function setRpm(v, src){
   if(v == null){ st.rpm = null; st.src=''; }
-  else{ st.rpm = Math.max(10, Math.min(120, Math.round(v*10)/10)); st.src = src; st.at = Date.now(); }
+  else{ st.rpm = Math.max(10, Math.min(120, Math.round(v*10)/10)); st.src = src; st.at = Date.now(); if(typeof lgRotation === 'function' && src !== 'test') lgRotation(st.rpm, src); }
   planNext(true);
   renderRpm(); renderLib(); retune(); renderPlayBtn();
 }
@@ -1992,28 +2093,337 @@ $('rpm-p').onclick = ()=>{ if(st.rpm) setRpm(st.rpm+1, '手入力'); else setRpm
 $('rpm-clear').onclick = ()=>{ taps = []; $('tap').textContent = 'ここをタップ（ドラム1回転ごとに）'; setRpm(null); };
 function playBanner(text){
   const b = $('banner'), t = $('banner-t');
-  t.textContent = text; b.classList.toggle('fin', text === 'FINISH');
+  t.textContent = text; b.classList.toggle('fin', text === 'FINISH'); b.classList.toggle('long', text.length > 6);
   b.classList.remove('on'); void b.offsetWidth; b.classList.add('on');
 }
 function applyPhaseView(){ $('rt-state').textContent = ROAST.phase === 'finished' ? 'FINISH' : ROAST.phase === 'roasting' ? '' : ''; }
 function banner(text){ ROAST.bannerAt = Date.now(); ROAST.bannerText = text; playBanner(text); }
-function roastStart(){
-  if(ROAST.phase === 'finished'){ rt.acc = 0; rt.running = false; }
+async function roastStart(){
+  if(lgMode === 'after' && lgCur){
+    if(!await ask('前の焙煎の記録がまだ保存されていません。保存せずに、新しい焙煎を始めますか？')) return;
+    lgCur = null; lgSetupDefaults();
+  }
+  if(lgMode === 'run' && lgCur && rt.running){ toast('焙煎中です。終わったらFINISHを押してください'); return; }
+  if(ROAST.phase === 'finished' || lgMode !== 'run'){ rt.acc = 0; rt.running = false; }
   if(!rt.running){ rt.running = true; rt.start = Date.now(); }
   ROAST.phase = 'roasting'; ROAST.spinT = 1; ROAST.fireT = 1;
   if(!cfg.timer){ cfg.timer = true; saveCfg(); $('s-timer').checked = true; applyView(); }
   banner('START'); applyPhaseView();
+  if(lgMode !== 'run') lgBegin(); else lgSaveDraft();
 }
 function roastFinish(){
   if(rt.running){ rt.acc += Date.now() - rt.start; rt.running = false; }
   ROAST.phase = 'finished'; ROAST.spinT = 0; ROAST.fireT = 0;
   banner('FINISH'); applyPhaseView();
+  lgEnd();
   toast('焙煎完了：音楽はそのまま、ドラムと火をゆっくり落とします');
 }
 $('rt-start').onclick = roastStart;
 $('rt-finish').onclick = roastFinish;
-$('rt-pause').onclick = ()=>{ if(rt.running){ rt.acc += Date.now() - rt.start; rt.running = false; } };
-$('rt-reset').onclick = ()=>{ rt.acc = 0; rt.running = false; ROAST.phase = 'idle'; ROAST.spinT = 1; ROAST.fireT = 1; applyPhaseView(); };
+$('rt-pause').onclick = ()=>{ if(rt.running){ rt.acc += Date.now() - rt.start; rt.running = false; } else if(lgMode === 'run'){ rt.running = true; rt.start = Date.now(); } lgSaveDraft(); };
+$('rt-reset').onclick = async ()=>{
+  if(lgCur && !await ask('タイマーをリセットすると、この焙煎の記録も破棄します。よろしいですか？')) return;
+  rt.acc = 0; rt.running = false; ROAST.phase = 'idle'; ROAST.spinT = 1; ROAST.fireT = 1; applyPhaseView();
+  lgCur = null; lgSaveDraft(); lgSetupDefaults(); lgShow('setup');
+};
+/* ===== 焙煎ログ（焙煎ログアプリと同じ形式で記録し、同じ場所に保存・同じGistで共有する） =====
+   ・TAKIBIBA Rotationと焙煎ログは同じサイトにあるので、同じブラウザなら保存場所（roast-sessions）をそのまま共有できる
+   ・ほかの端末とは、焙煎ログと同じGist（roast-log-sessions.json）と焙煎計画の焙煎記録で共有する */
+const LG_STORE = 'roast-sessions', LG_DRAFT = 'rotation-roast-draft-v1';
+const LG_SYNCKEY = 'takibist-roast-sync-v1', LG_LINKKEY = 'roast-log-plan-link-v1';
+const LG_FN = 'roast-plan-data.json', LG_LOGFN = 'roast-log-sessions.json', LG_DESC = 'TAKIBIST 焙煎計画 同期データ';
+const LG_EVL = {yellowing:'黄変', foxColor:'狐色', sweetAroma:'甘い香り', crack1Start:'1ハゼ開始', crack1End:'1ハゼ終了', crack2Start:'2ハゼ開始', crack2End:'2ハゼ終了', finish:'終了'};
+const LG_FIRE = {add:'薪追加', reduce:'薪間引き'};
+let lgSessions = [], lgCur = null, lgMode = 'setup';        // setup / run / after
+const lgUid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+const lgToday = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
+const lgEmpty = () => ({yellowing:null, foxColor:null, sweetAroma:null, crack1Start:null, crack1End:null, crack2Start:null, crack2End:null, finish:null});
+const lgFmt = sec => sec == null ? '--:--' : String(Math.floor(sec/60)).padStart(2,'0') + ':' + String(Math.floor(sec%60)).padStart(2,'0');
+const lgEl = () => Math.floor((rt.acc + (rt.running ? Date.now() - rt.start : 0))/1000);
+function lgLoad(){ try{ lgSessions = JSON.parse(localStorage.getItem(LG_STORE) || '[]') || []; }catch(e){ lgSessions = []; } }
+function lgSave(){ try{ localStorage.setItem(LG_STORE, JSON.stringify(lgSessions)); }catch(e){ toast('保存に失敗しました。ストレージの空き容量を確認してください。'); } }
+function lgSaveDraft(){
+  try{
+    if(!lgCur) localStorage.removeItem(LG_DRAFT);
+    else localStorage.setItem(LG_DRAFT, JSON.stringify({cur: lgCur, mode: lgMode, rt: {acc: rt.acc, running: rt.running, start: rt.start}, phase: ROAST.phase}));
+  }catch(e){}
+}
+// 焙煎ログと同じ：1ハゼ・1→2ハゼの間・2ハゼの長さ（終了を押していなければ焙煎終了まで）
+function lgDurations(ev, now){
+  const end = ev.finish != null ? ev.finish : now;
+  const d = {};
+  if(ev.crack1Start != null) d.c1 = (ev.crack1End != null ? ev.crack1End : end) - ev.crack1Start, d.c1live = ev.crack1End == null;
+  if(ev.crack1End != null) d.gap = (ev.crack2Start != null ? ev.crack2Start : end) - ev.crack1End, d.gaplive = ev.crack2Start == null;
+  if(ev.crack2Start != null) d.c2 = (ev.crack2End != null ? ev.crack2End : end) - ev.crack2Start, d.c2live = ev.crack2End == null;
+  return d;
+}
+function lgDurHtml(ev, now, live){
+  const d = lgDurations(ev, now), out = [];
+  if(d.c1 != null) out.push(`<span class="${live && d.c1live ? 'live' : ''}">1ハゼ ${lgFmt(d.c1)}</span>`);
+  if(d.gap != null && (!d.gaplive || live)) out.push(`<span class="${live && d.gaplive ? 'live' : ''}">${d.gaplive ? '1ハゼ終了から' : '1→2ハゼ'} ${lgFmt(d.gap)}</span>`);
+  if(d.c2 != null) out.push(`<span class="${live && d.c2live ? 'live' : ''}">2ハゼ ${lgFmt(d.c2)}</span>`);
+  return out.join('');
+}
+
+// ---- 焙煎計画・焙煎ログとの共有（焙煎ログと同じ処理） ----
+let lgLink = {outbox:{}, beans:[], loss:17, last:0, state:'', delSessions:{}};
+try{ Object.assign(lgLink, JSON.parse(localStorage.getItem(LG_LINKKEY)) || {}); }catch(e){}
+if(!lgLink.delSessions) lgLink.delSessions = {};
+const lgSaveLink = () => { try{ const cur = JSON.parse(localStorage.getItem(LG_LINKKEY) || '{}'); localStorage.setItem(LG_LINKKEY, JSON.stringify({...cur, ...lgLink})); }catch(e){} };
+const lgSY = () => { try{ return JSON.parse(localStorage.getItem(LG_SYNCKEY)) || {}; }catch(e){ return {}; } };
+const lgLinked = () => { const y = lgSY(); return !!(y.token && y.gist); };
+async function lgGh(path, opt={}){
+  const y = lgSY();
+  const r = await fetch('https://api.github.com' + path, {...opt, cache:'no-store',
+    headers:{Authorization:'Bearer ' + y.token, Accept:'application/vnd.github+json', ...(opt.body ? {'Content-Type':'application/json'} : {})}});
+  if(r.status === 401 || r.status === 403) throw new Error('auth');
+  if(r.status === 404) throw new Error('gone');
+  if(!r.ok) throw new Error('http');
+  return r.json();
+}
+const lgReadFile = async f => JSON.parse(f.truncated ? await (await fetch(f.raw_url, {cache:'no-store'})).text() : f.content);
+const lgSessU = x => x.u || Date.parse(x.createdAt) || 1;
+const lgCanon = d => JSON.stringify([[...d.sessions].map(x=>[x.id, lgSessU(x)]).sort(), Object.keys(d.deleted).sort().map(k=>[k, d.deleted[k]])]);
+const lgFindBean = name => (lgLink.beans || []).find(b=>b.name === String(name || '').trim());
+let lgFlushing = false, lgFlushAgain = false, lgFlushTm = null;
+const lgFlushSoon = () => { clearTimeout(lgFlushTm); lgFlushTm = setTimeout(lgFlush, 600); };
+async function lgFlush(){
+  if(!lgLinked()){ lgRenderSync(); return; }
+  if(lgFlushing){ lgFlushAgain = true; return; }
+  lgFlushing = true; lgLink.state = 'busy'; lgRenderSync();
+  try{
+    lgLoad();
+    try{ const cur = JSON.parse(localStorage.getItem(LG_LINKKEY) || '{}'); lgLink.outbox = {...(cur.outbox || {}), ...lgLink.outbox}; lgLink.delSessions = {...(cur.delSessions || {}), ...lgLink.delSessions}; }catch(e){}
+    const y = lgSY();
+    const g = await lgGh('/gists/' + y.gist), f = g.files[LG_FN];
+    if(!f) throw new Error('gone');
+    const P = await lgReadFile(f), remoteLog = g.files[LG_LOGFN] ? await lgReadFile(g.files[LG_LOGFN]) : null;
+    P.roasts = P.roasts || []; P.deleted = P.deleted || {};
+    lgLink.beans = (P.beans || []).map(b=>({id:b.id, name:b.name, loss:b.loss}));
+    lgLink.loss = +(P.settings && P.settings.loss) || 17;
+    // 他の端末の履歴を取り込む
+    const del = {...(remoteLog && remoteLog.deleted || {})};
+    for(const [k,v] of Object.entries(lgLink.delSessions)) del[k] = Math.max(del[k] || 0, v);
+    const m = new Map();
+    for(const x of [...(remoteLog && remoteLog.sessions || []), ...lgSessions]){ const o = m.get(x.id); if(!o || lgSessU(x) > lgSessU(o)) m.set(x.id, x); }
+    lgSessions = [...m.values()].filter(x => !(del[x.id] >= lgSessU(x)));
+    lgLink.delSessions = del;
+    let changed = false;
+    for(const [sid, job] of Object.entries(lgLink.outbox)){
+      const rid = 'log-' + sid;
+      if(job.action === 'delete'){ P.roasts = P.roasts.filter(r=>r.id !== rid); P.deleted[rid] = job.u; changed = true; delete lgLink.outbox[sid]; continue; }
+      const s = lgSessions.find(x=>x.id === sid);
+      if(!s){ delete lgLink.outbox[sid]; continue; }
+      const bean = lgFindBean(s.beanType);
+      if(!bean || !s.greenWeight){ s.planNote = !bean ? '豆名が焙煎計画にない' : '生豆量が未入力'; s.planSent = false; delete lgLink.outbox[sid]; continue; }
+      const loss = (bean.loss !== '' && bean.loss != null) ? +bean.loss : lgLink.loss;
+      const rec = {id:rid, bean:bean.id, date:s.date, green:s.greenWeight, roasted: s.roastedWeight || Math.round(s.greenWeight*(1-loss/100)), est: !s.roastedWeight, src:'log', u: job.u};
+      P.roasts = P.roasts.filter(r=>r.id !== rid); P.roasts.push(rec);
+      if(P.deleted[rid] && P.deleted[rid] >= rec.u) delete P.deleted[rid];
+      s.planSent = true; s.planNote = ''; s.planSentU = rec.u; changed = true;
+      delete lgLink.outbox[sid];
+    }
+    const LD = {sessions: lgSessions, deleted: lgLink.delSessions}, files = {};
+    if(changed) files[LG_FN] = {content: JSON.stringify(P)};
+    if(!remoteLog || lgCanon(LD) !== lgCanon({sessions: remoteLog.sessions || [], deleted: remoteLog.deleted || {}})) files[LG_LOGFN] = {content: JSON.stringify(LD)};
+    if(Object.keys(files).length) await lgGh('/gists/' + y.gist, {method:'PATCH', body: JSON.stringify({files})});
+    lgSave();
+    lgLink.state = 'ok'; lgLink.last = Date.now();
+  }catch(e){
+    lgLink.state = e.message === 'auth' ? 'auth' : e.message === 'gone' ? 'gone' : 'offline';
+  }finally{
+    lgSaveLink(); lgFlushing = false; lgRenderBeans(); lgRenderSync(); lgRenderRecent(); lgBeanHint();
+    if(lgFlushAgain){ lgFlushAgain = false; lgFlush(); }
+  }
+}
+async function lgConnect(){
+  const token = $('lg-token').value.trim(); if(!token) return;
+  $('lg-sync-detail').textContent = '接続中…';
+  try{
+    const r = await fetch('https://api.github.com/gists?per_page=100', {cache:'no-store', headers:{Authorization:'Bearer ' + token, Accept:'application/vnd.github+json'}});
+    if(r.status === 401 || r.status === 403) throw new Error('auth');
+    const list = await r.json();
+    const found = list.find(x=>x.description === LG_DESC && x.files && x.files[LG_FN]);
+    if(!found){ $('lg-sync-detail').textContent = '焙煎計画の同期データが見つかりませんでした。先に焙煎計画でGitHubとの同期を設定してください。'; return; }
+    const cur = lgSY(); localStorage.setItem(LG_SYNCKEY, JSON.stringify({...cur, token, gist: found.id}));
+    $('lg-token').value = '';
+    await lgFlush();
+  }catch(e){ $('lg-sync-detail').textContent = e.message === 'auth' ? 'トークンが正しくないか、「gist」の権限がありません。' : '接続できませんでした。電波を確認してください。'; }
+}
+function lgRenderSync(){
+  const el = $('lg-sync'), dt = $('lg-sync-detail');
+  if(!lgLinked()){ el.textContent = 'この端末だけに保存'; el.className = 'lg-sync ng'; dt.textContent = 'ほかの端末の焙煎ログや焙煎計画とは、まだ共有していません。'; return; }
+  const st2 = lgLink.state;
+  el.className = 'lg-sync ' + (st2 === 'ok' ? 'ok' : st2 === 'busy' ? '' : 'ng');
+  el.textContent = st2 === 'busy' ? '共有中…' : st2 === 'ok' ? '焙煎ログ・焙煎計画と共有中' : st2 === 'auth' ? '共有の設定を確認してください' : st2 === 'offline' ? 'オフライン（つながったら送ります）' : '共有の準備中';
+  dt.textContent = lgLink.last ? '最後に共有：' + new Date(lgLink.last).toLocaleString('ja-JP') : '';
+}
+
+// ---- 画面 ----
+function lgRenderBeans(){
+  const names = new Set([...(lgLink.beans || []).map(b=>b.name), ...lgSessions.map(s=>s.beanType).filter(Boolean)]);
+  $('lg-beans').innerHTML = [...names].map(n=>`<option value="${esc(n)}">`).join('');
+}
+function lgBeanHint(){
+  const v = $('lg-bean').value.trim(), h = $('lg-hint');
+  if(!v){ h.textContent = ''; h.className = 'lg-hint'; return; }
+  if(!lgLinked()){ h.textContent = ''; return; }
+  const b = lgFindBean(v);
+  h.textContent = b ? `焙煎計画の「${b.name}」に記録できます` : `「${v}」は焙煎計画の豆リストにありません（焙煎ログには保存できます）`;
+  h.className = 'lg-hint ' + (b ? 'ok' : 'warn');
+}
+function lgSetupDefaults(){
+  lgLoad();
+  const today = lgToday(), n = lgSessions.filter(s=>s.date === today).length;
+  $('lg-batch').value = n + 1;
+  const last = lgSessions.slice().sort((a,b)=>(b.createdAt || '').localeCompare(a.createdAt || ''))[0];
+  if(last){ if(!$('lg-bean').value) $('lg-bean').value = last.beanType || ''; if(!$('lg-green').value && last.greenWeight) $('lg-green').value = last.greenWeight; if(last.roaster != null) $('lg-roaster').value = last.roaster; if(last.wood && !$('lg-wood').value) $('lg-wood').value = last.wood; }
+  lgRenderBeans(); lgBeanHint();
+}
+function lgShow(mode){
+  lgMode = mode;
+  $('lg-setup').style.display = mode === 'setup' ? '' : 'none';
+  $('lg-run').style.display = mode === 'run' ? '' : 'none';
+  $('lg-after').style.display = mode === 'after' ? '' : 'none';
+  $('lg-phase-note').textContent = mode === 'setup' ? '豆を入力してSTART。FINISHで、音楽は流したままドラムと火がゆっくり落ちます。'
+    : mode === 'run' ? '豆の様子が変わったら、右のボタンで記録します。' : '焙煎後の重さを入れて「記録を保存」。次の焙煎はSTARTから。';
+  lgRenderRun(); lgRenderList();
+}
+function lgRenderRun(){
+  if(!lgCur){ $('lg-run-bean').textContent = ''; return; }
+  const ev = lgCur.events;
+  $('lg-run-bean').textContent = `${lgCur.date}　${lgCur.beanType || '（豆の種類なし）'}　${lgCur.greenWeight ? lgCur.greenWeight + 'g' : ''}　${lgCur.batchNumber}回目`;
+  document.querySelectorAll('.lg-ev [data-ev]').forEach(b=>{ const k = b.dataset.ev; b.classList.toggle('done', ev[k] != null); b.textContent = LG_EVL[k] + (ev[k] != null ? ' ' + lgFmt(ev[k]) : ''); });
+  for(const n of [1,2]){
+    const s = ev['crack' + n + 'Start'], e = ev['crack' + n + 'End'], b = document.querySelector(`.lg-ev [data-crack="${n}"]`);
+    b.textContent = s == null ? `${n}ハゼ 開始` : e == null ? `${n}ハゼ 終了` : `${n}ハゼ ✓`;
+    b.classList.toggle('on', s != null && e == null); b.classList.toggle('done', e != null);
+    document.querySelector(`.lg-ev [data-cancel="${n}"]`).style.display = (s != null && e == null) ? '' : 'none';
+  }
+}
+function lgRenderList(){
+  const box = $('lg-list');
+  if(!lgCur){ box.innerHTML = '<div class="note">STARTを押すと記録が始まります</div>'; return; }
+  const it = [];
+  for(const [k, lab] of Object.entries(LG_EVL)) if(lgCur.events[k] != null) it.push({sec: lgCur.events[k], lab});
+  lgCur.fireLog.forEach(f=>it.push({sec: f.sec, lab: LG_FIRE[f.type]}));
+  lgCur.rotationLog.forEach(r=>it.push({sec: r.sec, lab: `回転 約${r.rpm}rpm${r.src === 'mic' ? '（音）' : ''}`}));
+  it.sort((a,b)=>a.sec - b.sec);
+  box.innerHTML = it.length ? it.map(e=>`<div class="lg-item"><span>${e.lab}</span><b>${lgFmt(e.sec)}</b></div>`).join('') : '<div class="note">まだ記録はありません</div>';
+}
+function lgRenderRecent(){
+  const list = lgSessions.slice().sort((a,b)=>(b.createdAt || '').localeCompare(a.createdAt || '')).slice(0, 6);
+  $('lg-recent').innerHTML = list.length ? list.map(s=>`<div class="lg-item"><span>${esc(s.date.slice(5))} ${esc(s.beanType || '—')}${s.greenWeight ? ' ' + s.greenWeight + 'g' : ''}</span><b>${lgFmt(s.events && s.events.finish)}</b></div>`).join('')
+    : '<div class="note">まだありません</div>';
+}
+// 1秒ごとに経過時間とハゼの時間を更新
+setInterval(()=>{
+  if(VIEW) return;
+  const sec = lgEl();
+  $('lg-el').textContent = lgMode === 'setup' ? '00:00' : lgFmt(lgMode === 'after' && lgCur ? lgCur.events.finish : sec);
+  $('lg-subs').innerHTML = lgCur ? lgDurHtml(lgCur.events, lgCur.events.finish != null ? lgCur.events.finish : sec, lgMode === 'run') : '';
+}, 250);
+
+// ---- 操作 ----
+function lgBegin(){
+  lgCur = {
+    id: lgUid(), date: lgToday(), batchNumber: parseInt($('lg-batch').value, 10) || 1,
+    roaster: $('lg-roaster').value, airTemp: $('lg-temp').value ? parseFloat($('lg-temp').value) : null,
+    weather: $('lg-weather').value, wind: $('lg-wind').value, wood: $('lg-wood').value.trim(),
+    beanType: $('lg-bean').value.trim(), origin: $('lg-origin').value.trim(), process: $('lg-process').value.trim(), cropYear: '', purchaseDate: '',
+    greenWeight: $('lg-green').value ? parseFloat($('lg-green').value) : null,
+    events: lgEmpty(), fireLog: [], rotationLog: [], roastedWeight: null, coolingMinutes: null, notes: '', restDays: null,
+    cupping: {acidity:null, sweetness:null, bitterness:null, body:null}, createdAt: new Date().toISOString(), app: 'rotation'
+  };
+  if(st.rpm) lgCur.rotationLog.push({sec: 0, rpm: st.rpm, ...(String(st.src).startsWith('音') ? {src:'mic'} : {})});
+  lgShow('run'); lgSaveDraft();
+}
+function lgEnd(){
+  if(!lgCur || lgMode !== 'run') return;
+  lgCur.events.finish = lgEl();
+  $('lg-roasted').value = ''; $('lg-cool').value = ''; $('lg-notes').value = '';
+  $('lg-durs').innerHTML = lgDurHtml(lgCur.events, lgCur.events.finish, false) || '';
+  const bean = lgFindBean(lgCur.beanType);
+  $('lg-toplan').checked = !!(lgLinked() && bean); $('lg-toplan').disabled = !(lgLinked() && bean);
+  const h = $('lg-plan-hint');
+  h.textContent = !lgLinked() ? '焙煎計画とはまだ共有していません（この端末に保存します）' : bean ? `焙煎計画の「${bean.name}」に記録されます` : `「${lgCur.beanType || '未入力'}」は焙煎計画の豆リストにないため送れません`;
+  h.className = 'lg-hint ' + (lgLinked() && bean ? 'ok' : 'warn');
+  lgShow('after'); lgSaveDraft();
+}
+function lgMark(k){
+  if(!lgCur || lgMode !== 'run') return;
+  if(lgCur.events[k] != null){ toast(`${LG_EVL[k]}はもう記録済みです（${lgFmt(lgCur.events[k])}）`); return; }
+  lgCur.events[k] = lgEl(); toast(`${LG_EVL[k]}　${lgFmt(lgCur.events[k])}`);
+  lgRenderRun(); lgRenderList(); lgSaveDraft();
+}
+function lgCrack(n){
+  if(!lgCur || lgMode !== 'run') return;
+  const sK = 'crack' + n + 'Start', eK = 'crack' + n + 'End', ev = lgCur.events;
+  if(ev[sK] == null){ ev[sK] = lgEl(); toast(`${n}ハゼ開始　${lgFmt(ev[sK])}`); banner(n === 1 ? '1st CRACK' : '2nd CRACK'); }
+  else if(ev[eK] == null){ ev[eK] = lgEl(); toast(`${n}ハゼ終了　${lgFmt(ev[eK])}`); }
+  else { toast(`${n}ハゼは記録済みです`); return; }
+  lgRenderRun(); lgRenderList(); lgSaveDraft();
+}
+function lgCancelCrack(n){
+  if(!lgCur) return;
+  lgCur.events['crack' + n + 'Start'] = null; lgCur.events['crack' + n + 'End'] = null;
+  toast(`${n}ハゼの開始を取り消しました`); lgRenderRun(); lgRenderList(); lgSaveDraft();
+}
+function lgFireLog(type){
+  if(!lgCur || lgMode !== 'run') return;
+  lgCur.fireLog.push({sec: lgEl(), type}); toast(`${LG_FIRE[type]}　${lgFmt(lgEl())}`);
+  lgRenderList(); lgSaveDraft();
+}
+function lgRotation(rpm, src){
+  if(!lgCur || lgMode !== 'run' || !rpm) return;
+  lgCur.rotationLog.push({sec: lgEl(), rpm, ...(String(src).startsWith('音') ? {src:'mic'} : {})});
+  lgRenderList(); lgSaveDraft();
+}
+function lgCommit(){
+  if(!lgCur) return;
+  lgCur.roastedWeight = $('lg-roasted').value ? parseFloat($('lg-roasted').value) : null;
+  lgCur.coolingMinutes = $('lg-cool').value ? parseFloat($('lg-cool').value) : null;
+  lgCur.notes = $('lg-notes').value.trim();
+  lgCur.toPlan = lgLinked() && $('lg-toplan').checked;
+  lgCur.u = Date.now();
+  lgLoad(); lgSessions.push(lgCur); lgSave();
+  if(lgCur.toPlan){ lgLink.outbox[lgCur.id] = {action:'upsert', u: Date.now()}; lgSaveLink(); }
+  if(lgLinked()) lgFlushSoon();
+  toast('焙煎ログに保存しました' + (lgLinked() ? '（ほかの端末とも共有します）' : ''));
+  $('lg-bean').value = lgCur.beanType || ''; if(lgCur.greenWeight) $('lg-green').value = lgCur.greenWeight;
+  lgCur = null; lgSaveDraft(); lgSetupDefaults(); lgRenderRecent(); lgShow('setup');
+}
+document.querySelectorAll('.lg-ev [data-ev]').forEach(b=>b.addEventListener('click', ()=>lgMark(b.dataset.ev)));
+document.querySelectorAll('.lg-ev [data-crack]').forEach(b=>b.addEventListener('click', ()=>lgCrack(+b.dataset.crack)));
+document.querySelectorAll('.lg-ev [data-cancel]').forEach(b=>b.addEventListener('click', ()=>lgCancelCrack(+b.dataset.cancel)));
+document.querySelectorAll('.lg-ev [data-fire]').forEach(b=>b.addEventListener('click', ()=>lgFireLog(b.dataset.fire)));
+$('lg-save').onclick = lgCommit;
+$('lg-discard').onclick = async ()=>{ if(await ask('この焙煎の記録を破棄しますか？')){ lgCur = null; lgSaveDraft(); lgSetupDefaults(); lgShow('setup'); } };
+$('lg-bean').addEventListener('input', lgBeanHint);
+$('lg-connect').onclick = lgConnect;
+
+// 起動：途中の焙煎があれば復元（再読み込みしても記録が消えない）
+if(!VIEW){
+  lgLoad(); lgSetupDefaults(); lgRenderRecent(); lgRenderSync();
+  try{
+    const d = JSON.parse(localStorage.getItem(LG_DRAFT) || 'null');
+    if(d && d.cur){
+      lgCur = d.cur; Object.assign(rt, d.rt || {});
+      $('lg-bean').value = lgCur.beanType || ''; $('lg-green').value = lgCur.greenWeight || '';
+      ROAST.phase = d.phase || 'roasting';
+      if(ROAST.phase === 'finished'){ ROAST.spinT = ROAST.spinK = 0; ROAST.fireT = ROAST.fireK = 0; }
+      applyPhaseView(); lgShow(d.mode || 'run');
+      if(d.mode === 'after') lgEnd2Restore();
+    } else lgShow('setup');
+  }catch(e){ lgShow('setup'); }
+  if(lgLinked()) lgFlush();
+}
+function lgEnd2Restore(){
+  const bean = lgFindBean(lgCur.beanType);
+  $('lg-durs').innerHTML = lgDurHtml(lgCur.events, lgCur.events.finish, false);
+  $('lg-toplan').checked = !!(lgLinked() && bean); $('lg-toplan').disabled = !(lgLinked() && bean);
+}
+
 
 function bindSet(id, key, conv, after){
   const el = $(id);
@@ -2140,7 +2550,9 @@ const ACTIONS = [
   ['jogA','デッキA ジョグ（回して拍を前後に微調整）','rel'], ['jogB','デッキB ジョグ（回して拍を前後に微調整）','rel'],
   ['autoMix','自動でつなぐ','btn'], ['swapLow','低音入替','btn'],
   ['measure','8秒聞いて回転を測る','btn'], ['tap','タップで回転を測る（1回転ごと）','btn'],
-  ['modeToggle','自動／自分でつなぐ を切り替え','btn'], ['amToggle','オート測定 ON／OFF','btn'], ['roastStart','焙煎START','btn'], ['roastFinish','焙煎FINISH（完了）','btn'], ['autoTempo','テンポをAUTOに戻す','btn'], ['origA','デッキA 原曲のBPMへゆっくり戻す','btn'], ['origB','デッキB 原曲のBPMへゆっくり戻す','btn'], ['cancel','準備した曲の取り消し','btn'],
+  ['modeToggle','自動／自分でつなぐ を切り替え','btn'], ['amToggle','オート測定 ON／OFF','btn'], ['roastStart','焙煎START','btn'], ['roastFinish','焙煎FINISH（完了）','btn'],
+  ['evYellow','記録：黄変','btn'], ['evFox','記録：狐色','btn'], ['evAroma','記録：甘い香り','btn'], ['evCrack1','記録：1ハゼ 開始／終了','btn'], ['evCrack2','記録：2ハゼ 開始／終了','btn'],
+  ['evWoodAdd','記録：薪追加','btn'], ['evWoodReduce','記録：薪間引き','btn'], ['autoTempo','テンポをAUTOに戻す','btn'], ['origA','デッキA 原曲のBPMへゆっくり戻す','btn'], ['origB','デッキB 原曲のBPMへゆっくり戻す','btn'], ['cancel','準備した曲の取り消し','btn'],
 ];
 const ACT = Object.fromEntries(ACTIONS.map(a=>[a[0], {label:a[1], kind:a[2]}]));
 let midiMap = {};
@@ -2286,6 +2698,13 @@ async function runButton(act){
     case 'cancel': cancelPrepared(false); break;
     case 'amToggle': setAutoMeasure(!cfg.autoMeasure); break;
     case 'roastStart': roastStart(); break;
+    case 'evYellow': lgMark('yellowing'); break;
+    case 'evFox': lgMark('foxColor'); break;
+    case 'evAroma': lgMark('sweetAroma'); break;
+    case 'evCrack1': lgCrack(1); break;
+    case 'evCrack2': lgCrack(2); break;
+    case 'evWoodAdd': lgFireLog('add'); break;
+    case 'evWoodReduce': lgFireLog('reduce'); break;
     case 'roastFinish': roastFinish(); break;
     case 'autoTempo': clearTempo(cur < 0 ? 0 : cur); break;
     case 'origA': toOriginal(0); break;
@@ -2364,7 +2783,7 @@ $('open-display').onclick = ()=>{
 if(!VIEW){ setTimeout(applyLayout, 50); setTimeout(applyLayout, 400); }
 
 // 動作確認用の窓口
-window.__stage = {ROAST, roastStart: ()=>roastStart(), roastFinish: ()=>roastFinish(), onMidi: e=>onMidi(e), get midiMap(){ return midiMap; }, startLearn: a=>startLearn(a), userXfader: (v,src)=>userXfader(v,src), setKnob: (d,k,v)=>setKnob(d,k,v,'midi'), get X(){ return X; }, decks, prepare, go, autoNext, LV, cfg, applyView, beans: ()=>beanArr.map(b=>[b.mode, Math.round(Math.hypot(b.x-200,b.y-200)), Math.round(b.x), Math.round(b.y)]),get tracks(){ return tracks; }, setRpm, fit, analyzeTempo, get deck(){ return cur>=0 ? decks[cur] : null; }, get curTrack(){ return curTrack; }, get playing(){ return playing; }};
+window.__stage = {get lgCur(){ return lgCur; }, get lgMode(){ return lgMode; }, lgCrack: n=>lgCrack(n), lgMark: k=>lgMark(k), ROAST, roastStart: ()=>roastStart(), roastFinish: ()=>roastFinish(), onMidi: e=>onMidi(e), get midiMap(){ return midiMap; }, startLearn: a=>startLearn(a), userXfader: (v,src)=>userXfader(v,src), setKnob: (d,k,v)=>setKnob(d,k,v,'midi'), get X(){ return X; }, decks, prepare, go, autoNext, LV, cfg, applyView, beans: ()=>beanArr.map(b=>[b.mode, Math.round(Math.hypot(b.x-200,b.y-200)), Math.round(b.x), Math.round(b.y)]),get tracks(){ return tracks; }, setRpm, fit, analyzeTempo, get deck(){ return cur>=0 ? decks[cur] : null; }, get curTrack(){ return curTrack; }, get playing(){ return playing; }};
 })();
 </script>
 </body>
