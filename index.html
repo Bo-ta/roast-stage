@@ -168,6 +168,84 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--ember)}
 body.display #op-btn, body.display #sheet, body.display #hint{display:none !important}
 body.display{cursor:none}
 #hint{position:fixed;left:50%;bottom:max(80px,calc(env(safe-area-inset-bottom) + 70px));transform:translateX(-50%);background:rgba(22,14,9,.85);padding:10px 18px;border-radius:12px;width:max-content;max-width:90vw;z-index:10;text-align:center;color:var(--muted);font-size:16px;line-height:1.8;pointer-events:none}
+
+/* ===== 操作パネル：DJコントローラー風 ===== */
+#preview-slot{display:none}
+.panel{margin-top:14px}
+.brandline{font-size:17px;letter-spacing:.12em;color:var(--ember2)}
+.brandline small{font-size:12px;color:var(--muted);letter-spacing:.04em;margin-left:6px}
+.console-top{display:grid;grid-template-columns:1fr;gap:10px;margin-top:10px}
+.deck{--acc:#e8843c;background:linear-gradient(180deg,#1f1a17,#15110e);border:1px solid #3a3029;border-radius:16px;padding:12px;position:relative;overflow:hidden}
+.deck[data-d="1"]{--acc:#5fb3c9}
+.deck.onair{box-shadow:inset 0 0 0 2px var(--acc)}
+.deck.cue{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--acc) 45%,transparent)}
+.deck-head{display:flex;justify-content:space-between;align-items:center}
+.deck-id{font-weight:800;font-size:20px;color:#120c08;background:var(--acc);border-radius:8px;padding:0 10px;line-height:30px}
+.deck-state{font-size:12px;letter-spacing:.08em;color:var(--muted);border:1px solid #3a3029;border-radius:999px;padding:3px 10px}
+.deck.onair .deck-state{color:#120c08;background:var(--acc);border-color:var(--acc);font-weight:700}
+.deck-title{font-size:17px;font-weight:700;margin-top:8px;min-height:22px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.deck-artist{font-size:13px;color:var(--muted);min-height:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.deck-bpm{display:flex;align-items:flex-end;gap:10px;margin-top:8px;background:#0d0a08;border:1px solid #2c241f;border-radius:10px;padding:8px 10px;font-variant-numeric:tabular-nums}
+.deck-bpm div{display:flex;flex-direction:column}
+.deck-bpm small{font-size:10px;color:var(--muted);letter-spacing:.06em}
+.deck-bpm b{font-size:20px;font-family:"SF Mono",Menlo,monospace;color:var(--cream)}
+.deck-bpm b.hot{color:var(--acc);font-size:24px}
+.deck-bpm .arr{color:var(--muted);font-size:18px;padding-bottom:3px}
+.deck-sub{font-size:12px;color:var(--muted);margin-top:6px;min-height:16px}
+.deck-prog{height:6px;background:#2c241f;border-radius:3px;margin-top:8px;overflow:hidden}
+.deck-prog i{display:block;height:100%;width:0;background:var(--acc)}
+.deck-time{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;margin-top:3px}
+.platter{width:min(150px,70%);aspect-ratio:1;margin:10px auto 8px;border-radius:50%;position:relative;cursor:ew-resize;touch-action:none;
+  background:repeating-radial-gradient(circle at 50% 50%,#1b1b1b 0 2px,#111 2px 4px);border:3px solid #33302d;box-shadow:0 6px 18px rgba(0,0,0,.6)}
+.platter-ring{position:absolute;inset:30%;border-radius:50%;background:radial-gradient(circle,#2a2522 0 40%,var(--acc) 41% 100%);opacity:.9}
+.platter-mark{position:absolute;left:50%;top:3%;width:4px;height:22%;margin-left:-2px;background:var(--cream);border-radius:2px;transform-origin:50% 214%}
+.platter-label{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:800;color:#120c08;font-size:14px}
+.deck-btns{display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:8px}
+.dbtn{background:#2a2420;border:1px solid #4a3f37;border-radius:10px;padding:12px 6px;font-weight:700;font-size:14px;letter-spacing:.06em}
+.dbtn.play{border-color:var(--acc);color:var(--acc)}
+.deck.onair .dbtn.play{background:var(--acc);color:#120c08}
+.mixer2{background:linear-gradient(180deg,#1c1815,#120f0d);border:1px solid #3a3029;border-radius:16px;padding:12px}
+.mx-cols{display:grid;grid-template-columns:1fr auto 1fr;gap:8px}
+.mx-col{display:flex;flex-direction:column;align-items:center;gap:6px}
+.mx-center{display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 4px}
+.kn{display:flex;flex-direction:column;align-items:center;gap:2px;user-select:none;touch-action:none;cursor:ns-resize}
+.kn-dial{--a:0deg;width:46px;height:46px;border-radius:50%;position:relative;
+  background:radial-gradient(circle at 35% 30%,#4a423c,#1d1916 70%);border:2px solid #0c0a08;box-shadow:0 3px 8px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.08)}
+.kn-dial i{position:absolute;left:50%;top:4px;width:3px;height:15px;margin-left:-1.5px;background:var(--cream);border-radius:2px;transform-origin:50% 19px;transform:rotate(var(--a))}
+.kn.fx .kn-dial i{background:var(--ember2)}
+.kn span{font-size:10px;color:var(--muted);letter-spacing:.08em}
+.vfader{writing-mode:vertical-lr;direction:rtl;width:30px;height:120px;margin-top:4px;accent-color:var(--cream)}
+.mx-col[data-d="0"] .vfader{accent-color:#e8843c}.mx-col[data-d="1"] .vfader{accent-color:#5fb3c9}
+.vu{width:12px;height:150px;background:#0b0907;border:1px solid #2c241f;border-radius:4px;position:relative;overflow:hidden}
+.vu i{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(0deg,#8fc27a 0 60%,#e7b04a 60% 85%,#e0553c 85%)}
+.mxbtn{background:#2a2420;border:1px solid #4a3f37;border-radius:10px;padding:8px 6px;font-size:11px;font-weight:700;line-height:1.3}
+.mixer2 .xf-labels{margin-top:12px}
+.mixer2 #xfader{width:100%;accent-color:var(--cream)}
+.transport .tr-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.transport .tr-row .btn.big{padding:14px 18px}
+.transport .seg{flex:1;min-width:240px}
+.rpm-box{display:flex;align-items:baseline;gap:8px;background:#0d0a08;border:1px solid #2c241f;border-radius:12px;padding:8px 12px;font-variant-numeric:tabular-nums}
+.rpm-box b{font-size:40px;font-family:"SF Mono",Menlo,monospace;color:var(--ember2)}
+.rpm-box span{color:var(--muted)}.rpm-box em{font-style:normal;color:var(--muted);margin-left:auto;font-size:13px}
+#settings summary{cursor:pointer;list-style:none;margin-top:8px}
+#settings summary::before{content:'▶ ';color:var(--muted);font-size:12px}
+#settings[open] summary::before{content:'▼ '}
+
+body:not(.console) .brandline small{display:none}
+body:not(.console) #sheet-head .btn{padding:9px 12px;font-size:14px}
+#sheet-head .row{flex-wrap:nowrap}
+/* Macの大きな画面：操作パネルを常に表示 */
+body.console #op-btn, body.console #sheet-close, body.console #hint{display:none !important}
+body.console #sheet{transition:none;transform:none;left:0;right:0;width:auto;border:none;box-shadow:none;background:#0f0b08;
+  display:grid;grid-template-columns:minmax(300px,26vw) 1fr;grid-template-rows:auto minmax(0,1fr);gap:0 16px;overflow:hidden;padding:10px 16px 0}
+body.console #sheet-head{grid-column:1 / 3;padding-bottom:6px;border-bottom:1px solid #2a211b}
+body.console #c-left{grid-column:1;grid-row:2;display:flex;flex-direction:column;min-height:0}
+body.console #c-left-scroll{overflow-y:auto;flex:1;min-height:0;padding-bottom:30px}
+body.console #c-main{grid-column:2;grid-row:2;overflow-y:auto;min-height:0;padding-bottom:30px}
+body.console #preview-slot{display:block;flex:none;margin-top:10px;border:1px solid #3a3029;border-radius:12px;position:relative;background:#000}
+#preview-slot span{position:absolute;left:8px;bottom:6px;font-size:11px;color:var(--muted);z-index:40;position:absolute}
+body.console #stage{z-index:35;pointer-events:none;border-radius:12px;overflow:hidden}
+body.console .console-top{grid-template-columns:1fr minmax(290px,.85fr) 1fr}
 </style>
 </head>
 <body>
@@ -259,109 +337,184 @@ body.display{cursor:none}
 <button id="op-btn"><span class="dot"></span>操作</button>
 
 <div id="sheet">
-  <div id="sheet-head"><b>操作</b><button class="btn" id="sheet-close">閉じる</button></div>
-
-  <h2>再生</h2>
-  <div class="grid3">
-    <button class="btn pri big" id="play">▶ 再生</button>
-    <button class="btn big" id="next">次の曲</button>
-    <button class="btn big" id="stop">停止</button>
-  </div>
-  <div class="set"><span>音量</span><input type="range" id="vol" min="0" max="1" step="0.01" style="max-width:220px"></div>
-
-  <h2>曲のつなぎ</h2>
-  <div class="seg"><button id="mix-auto">自動でつなぐ</button><button id="mix-man">自分でつなぐ</button></div>
-  <div class="row" style="margin-top:10px"><select id="dj-next" class="grow"></select><button class="btn" id="dj-load">準備</button></div>
-  <div id="dj-status" class="note"></div>
-  <div class="xf-labels"><span id="xf-a">A</span><span id="xf-b">B</span></div>
-  <input type="range" id="xfader" min="0" max="100" value="0" step="0.5">
-  <div class="mixer">
-    <div class="mcol" data-d="0">
-      <div class="mtitle"><b>デッキA</b><span id="mt-0">—</span></div>
-      <label>高<input type="range" data-k="high" min="0" max="1" step="0.01" value="0.5"></label>
-      <label>中<input type="range" data-k="mid" min="0" max="1" step="0.01" value="0.5"></label>
-      <label>低<input type="range" data-k="low" min="0" max="1" step="0.01" value="0.5"></label>
-      <label>フィルター<input type="range" data-k="filt" min="0" max="1" step="0.01" value="0.5"></label>
-      <label>音量<input type="range" data-k="vol" min="0" max="1" step="0.01" value="1"></label>
-    </div>
-    <div class="mcol" data-d="1">
-      <div class="mtitle"><b>デッキB</b><span id="mt-1">—</span></div>
-      <label>高<input type="range" data-k="high" min="0" max="1" step="0.01" value="0.5"></label>
-      <label>中<input type="range" data-k="mid" min="0" max="1" step="0.01" value="0.5"></label>
-      <label>低<input type="range" data-k="low" min="0" max="1" step="0.01" value="0.5"></label>
-      <label>フィルター<input type="range" data-k="filt" min="0" max="1" step="0.01" value="0.5"></label>
-      <label>音量<input type="range" data-k="vol" min="0" max="1" step="0.01" value="1"></label>
+  <div id="sheet-head">
+    <b class="brandline">ROAST STAGE <small>操作パネル</small></b>
+    <div class="row" style="gap:8px">
+      <button class="btn" id="layout-btn">大きく表示</button>
+      <button class="btn" id="sheet-close">閉じる</button>
     </div>
   </div>
-  <div class="note">高・中・低・フィルターは、真ん中が元の音です。ダブルクリック（ダブルタップ）で真ん中に戻ります。左のデッキA・右のデッキBは、コントローラーの左右のデッキと同じです。</div>
-  <div class="grid3" style="margin-top:8px">
-    <button class="btn" id="dj-auto">自動でつなぐ</button>
-    <button class="btn" id="dj-swap">低音入替</button>
-    <button class="btn" id="dj-cancel">取り消し</button>
+
+  <div id="c-main">
+    <!-- ===== デッキA ／ ミキサー ／ デッキB ===== -->
+    <div class="console-top">
+      <section class="deck" data-d="0">
+        <div class="deck-head"><span class="deck-id">A</span><span class="deck-state" id="ds-0">—</span></div>
+        <div class="deck-title" id="dt-0">—</div><div class="deck-artist" id="da-0"></div>
+        <div class="deck-bpm">
+          <div><small>元のBPM</small><b id="dbo-0">—</b></div><div class="arr">→</div>
+          <div><small>いまのBPM</small><b id="dbn-0" class="hot">—</b></div>
+          <div><small>変化</small><b id="dbp-0">—</b></div>
+        </div>
+        <div class="deck-sub" id="dk-0"></div>
+        <div class="deck-prog"><i id="dprog-0"></i></div>
+        <div class="deck-time"><span id="del-0">0:00</span><span id="drem-0">-0:00</span></div>
+        <div class="platter" id="pl-0" title="横にドラッグすると、拍を前後に微調整できます"><div class="platter-ring"></div><div class="platter-mark"></div><div class="platter-label">A</div></div>
+        <div class="deck-btns">
+          <button class="dbtn" data-deckact="cue" data-d="0">CUE</button>
+          <button class="dbtn play" data-deckact="play" data-d="0">▶❚❚</button>
+          <button class="dbtn" data-deckact="load" data-d="0">LOAD</button>
+        </div>
+      </section>
+
+      <section class="mixer2">
+        <div class="mx-cols">
+          <div class="mx-col" data-d="0">
+            <div class="kn" data-d="0" data-k="high"><div class="kn-dial"><i></i></div><span>HI</span></div>
+            <div class="kn" data-d="0" data-k="mid"><div class="kn-dial"><i></i></div><span>MID</span></div>
+            <div class="kn" data-d="0" data-k="low"><div class="kn-dial"><i></i></div><span>LOW</span></div>
+            <div class="kn fx" data-d="0" data-k="filt"><div class="kn-dial"><i></i></div><span>FILTER</span></div>
+            <input type="range" class="vfader" data-d="0" data-k="vol" min="0" max="1" step="0.01" value="1">
+          </div>
+          <div class="mx-center">
+            <div class="kn" data-k="master"><div class="kn-dial"><i></i></div><span>MASTER</span></div>
+            <div class="vu"><i id="vu-l"></i></div>
+            <button class="mxbtn" id="dj-swap">LOW<br>入替</button>
+          </div>
+          <div class="mx-col" data-d="1">
+            <div class="kn" data-d="1" data-k="high"><div class="kn-dial"><i></i></div><span>HI</span></div>
+            <div class="kn" data-d="1" data-k="mid"><div class="kn-dial"><i></i></div><span>MID</span></div>
+            <div class="kn" data-d="1" data-k="low"><div class="kn-dial"><i></i></div><span>LOW</span></div>
+            <div class="kn fx" data-d="1" data-k="filt"><div class="kn-dial"><i></i></div><span>FILTER</span></div>
+            <input type="range" class="vfader" data-d="1" data-k="vol" min="0" max="1" step="0.01" value="1">
+          </div>
+        </div>
+        <div class="xf-labels"><span id="xf-a">A</span><span id="xf-b">B</span></div>
+        <input type="range" id="xfader" min="0" max="100" value="0" step="0.5">
+        <input type="range" id="vol" min="0" max="1" step="0.01" style="display:none">
+      </section>
+
+      <section class="deck" data-d="1">
+        <div class="deck-head"><span class="deck-id">B</span><span class="deck-state" id="ds-1">—</span></div>
+        <div class="deck-title" id="dt-1">—</div><div class="deck-artist" id="da-1"></div>
+        <div class="deck-bpm">
+          <div><small>元のBPM</small><b id="dbo-1">—</b></div><div class="arr">→</div>
+          <div><small>いまのBPM</small><b id="dbn-1" class="hot">—</b></div>
+          <div><small>変化</small><b id="dbp-1">—</b></div>
+        </div>
+        <div class="deck-sub" id="dk-1"></div>
+        <div class="deck-prog"><i id="dprog-1"></i></div>
+        <div class="deck-time"><span id="del-1">0:00</span><span id="drem-1">-0:00</span></div>
+        <div class="platter" id="pl-1" title="横にドラッグすると、拍を前後に微調整できます"><div class="platter-ring"></div><div class="platter-mark"></div><div class="platter-label">B</div></div>
+        <div class="deck-btns">
+          <button class="dbtn" data-deckact="cue" data-d="1">CUE</button>
+          <button class="dbtn play" data-deckact="play" data-d="1">▶❚❚</button>
+          <button class="dbtn" data-deckact="load" data-d="1">LOAD</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- ===== 再生・つなぎ ===== -->
+    <section class="panel transport">
+      <div class="tr-row">
+        <button class="btn pri big" id="play">▶ 再生</button>
+        <button class="btn big" id="next">次の曲</button>
+        <button class="btn big" id="stop">停止</button>
+        <div class="seg"><button id="mix-auto">自動でつなぐ</button><button id="mix-man">自分でつなぐ</button></div>
+      </div>
+      <div class="tr-row">
+        <select id="dj-next" class="grow"></select>
+        <button class="btn" id="dj-load">準備</button>
+        <button class="btn" id="dj-auto">自動でつなぐ</button>
+        <button class="btn" id="dj-cancel">取り消し</button>
+      </div>
+      <div id="dj-status" class="note"></div>
+    </section>
+
+    <!-- ===== 曲 ===== -->
+    <section class="panel">
+      <h2>曲</h2>
+      <label class="btn pri" style="display:block;text-align:center">＋ 曲を追加（ファイルから）
+        <input type="file" id="file" accept="audio/*,.mp3,.m4a,.aac,.wav,.aif,.aiff,.flac" multiple style="display:none">
+      </label>
+      <div id="lib-status"></div>
+      <div class="note">購入した曲や、商用OKの音源を入れてください。曲はこの端末の中だけに保存され、ネットには送りません。テンポは自動で測ります。倍や半分に取り違えたときは「×2」「÷2」で直せます。</div>
+      <div id="lib"></div>
+    </section>
   </div>
 
-  <h2>コントローラー（Party Mix IIIなど）</h2>
-  <div id="midi-status" class="note">コントローラーはつながっていません。なくても、この画面だけで操作できます。</div>
-  <div class="grid2">
-    <button class="btn pri" id="midi-connect">コントローラーをつなぐ</button>
-    <button class="btn" id="midi-wizard">割り当てを順番に設定</button>
+  <div id="c-left">
+    <div id="preview-slot"><span>お客さん向けの画面（縮小）</span></div>
+    <div id="c-left-scroll">
+
+    <section class="panel">
+      <h2>ドラムの回転</h2>
+      <div class="rpm-box"><b id="op-rpm">—</b><span>rpm</span><em id="op-shan"></em></div>
+      <div id="rpm-status">まだ測っていません</div>
+      <button class="btn pri big" id="measure" style="width:100%">8秒聞いて回転を測る</button>
+      <div id="level"><i id="level-i"></i></div>
+      <button id="tap">ここをタップ（ドラム1回転ごとに）</button>
+      <div class="grid3" style="margin-top:8px">
+        <button class="btn" id="rpm-m">−1</button>
+        <button class="btn" id="rpm-clear">リセット</button>
+        <button class="btn" id="rpm-p">＋1</button>
+      </div>
+      <div class="note">端末をドラムの近くに置いて測ります。測っている間は音楽を小さくします（設定で変えられます）。</div>
+    </section>
+
+    <section class="panel">
+      <h2>焙煎タイマー</h2>
+      <div class="grid3">
+        <button class="btn" id="rt-start">開始</button>
+        <button class="btn" id="rt-pause">一時停止</button>
+        <button class="btn" id="rt-reset">リセット</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>お客さん向けの画面（2画面）</h2>
+      <button class="btn" id="open-display" style="width:100%">表示用の画面を別のウィンドウで開く</button>
+      <div class="note">開いたウィンドウをSidecarのiPad（またはテレビ・モニター）へ移し、全画面にします。この画面は操作用になり、音もこちらから出ます。</div>
+    </section>
+
+    <section class="panel">
+      <h2>コントローラー（Party Mix IIIなど）</h2>
+      <div id="midi-status" class="note">コントローラーはつながっていません。なくても、この画面だけで操作できます。</div>
+      <div class="grid2">
+        <button class="btn pri" id="midi-connect">つなぐ</button>
+        <button class="btn" id="midi-wizard">割り当てを順番に設定</button>
+      </div>
+      <div id="midi-last" class="note"></div>
+      <details id="midi-details"><summary class="note" style="cursor:pointer">割り当ての一覧（1つずつ設定・解除）</summary><div id="midi-list"></div>
+        <div class="set"><span>ボタンを光らせる（試験的）</span><input type="checkbox" id="s-midiled"></div>
+        <button class="btn" id="midi-clear" style="width:100%;margin-top:8px">割り当てを全部消す</button>
+      </details>
+    </section>
+
+    <section class="panel">
+      <button class="btn pri" id="install-app" style="width:100%;display:none;margin-bottom:8px">Macにアプリとしてインストール</button>
+      <div class="note" id="sw-status">オフラインの準備を確認しています…</div>
+      <details id="settings"><summary><h2 style="display:inline">設定</h2></summary>
+      <div class="set"><span>見た目</span><select id="s-theme"><option value="real">リアル</option><option value="retro">レトロ（ドット）</option></select></div>
+      <div class="set"><span>炎を音の強弱で動かす</span><input type="checkbox" id="s-meter"></div>
+      <div class="set"><span>羽根の枚数</span><select id="s-blades"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></div>
+      <div class="set"><span>曲の合わせ方</span><select id="s-mode">
+        <option value="auto">自動（同じ・半分・2倍）</option><option value="same">豆の音と同じ</option><option value="half">豆の音の半分</option><option value="double">豆の音の2倍</option></select></div>
+      <div class="set"><span>曲の速さを変える幅</span><select id="s-stretch"><option value="5">±5%</option><option value="8">±8%</option><option value="12">±12%</option><option value="16">±16%</option></select></div>
+      <div class="set"><span>つなぎ方</span><select id="s-style"><option value="dj">DJ（拍を合わせて低音を入れ替える）</option><option value="fade">シンプルなフェード</option></select></div>
+      <div class="set"><span>DJのつなぎの長さ</span><select id="s-djbeats"><option value="8">8拍</option><option value="16">16拍</option><option value="32">32拍</option></select></div>
+      <div class="set"><span>手動でも低音を自動で入れ替える</span><input type="checkbox" id="s-lowauto"></div>
+      <div class="set"><span>シンプルなフェードの長さ</span><select id="s-fade"><option value="3">3秒</option><option value="6">6秒</option><option value="10">10秒</option><option value="15">15秒</option></select></div>
+      <div class="set"><span>曲の変わり目で測り直す</span><input type="checkbox" id="s-change"></div>
+      <div class="set"><span>曲の途中でも測り直す</span><select id="s-auto"><option value="0">しない</option><option value="1">1分ごと</option><option value="2">2分ごと</option><option value="3">3分ごと</option><option value="5">5分ごと</option></select></div>
+      <div class="set"><span>測るとき音楽を小さくする</span><input type="checkbox" id="s-duck"></div>
+      <div class="set"><span>焙煎タイマーを表示</span><input type="checkbox" id="s-timer"></div>
+      <div class="set col"><span>画面の案内文</span><input type="text" id="s-guide"></div>
+      <div class="note">Bluetoothスピーカーにマイクが付いていると、測っている8秒間だけ音質が落ちたり、スピーカー側のマイクで聞いたりすることがあります。うまく測れないときは、タップで測ってください。</div>
+      </details>
+    </section>
+    </div>
   </div>
-  <div id="midi-last" class="note"></div>
-  <details id="midi-details"><summary class="note" style="cursor:pointer">割り当ての一覧（1つずつ設定・解除）</summary><div id="midi-list"></div>
-    <div class="set"><span>ボタンを光らせる（試験的）</span><input type="checkbox" id="s-midiled"></div>
-    <button class="btn" id="midi-clear" style="width:100%;margin-top:8px">割り当てを全部消す</button>
-  </details>
-
-  <h2>お客さん向けの画面（2画面）</h2>
-  <button class="btn" id="open-display" style="width:100%">表示用の画面を別のウィンドウで開く</button>
-  <div class="note">Macで使うときに。開いたウィンドウをSidecarのiPad（またはテレビ・モニター）へ移し、全画面にします。この画面は操作用になり、音もこちらから出ます。</div>
-
-  <h2>ドラムの回転</h2>
-  <div id="rpm-status">まだ測っていません</div>
-  <button class="btn pri big" id="measure" style="width:100%">8秒聞いて回転を測る</button>
-  <div id="level"><i id="level-i"></i></div>
-  <div class="note">iPadをドラムの近くに置いて測ります。測っている間は音楽を小さくします（設定で変えられます）。</div>
-  <button id="tap">ここをタップ（ドラム1回転ごとに）</button>
-  <div class="grid3" style="margin-top:8px">
-    <button class="btn" id="rpm-m">−1</button>
-    <button class="btn" id="rpm-clear">リセット</button>
-    <button class="btn" id="rpm-p">＋1</button>
-  </div>
-
-  <h2>焙煎タイマー（画面の右上）</h2>
-  <div class="grid3">
-    <button class="btn" id="rt-start">開始</button>
-    <button class="btn" id="rt-pause">一時停止</button>
-    <button class="btn" id="rt-reset">リセット</button>
-  </div>
-
-  <h2>曲</h2>
-  <label class="btn pri" style="display:block;text-align:center">＋ 曲を追加（ファイルから）
-    <input type="file" id="file" accept="audio/*,.mp3,.m4a,.aac,.wav,.aif,.aiff,.flac" multiple style="display:none">
-  </label>
-  <div id="lib-status"></div>
-  <div class="note">購入した曲や、商用OKの音源を入れてください。曲はこのiPadの中だけに保存され、ネットには送りません。テンポは自動で測ります。倍や半分に取り違えたときは「×2」「÷2」で直せます。</div>
-  <div id="lib"></div>
-
-  <button class="btn pri" id="install-app" style="width:100%;display:none;margin-bottom:8px">Macにアプリとしてインストール</button>
-  <div class="note" id="sw-status">オフラインの準備を確認しています…</div>
-  <h2>設定</h2>
-  <div class="set"><span>見た目</span><select id="s-theme"><option value="real">リアル</option><option value="retro">レトロ（ドット）</option></select></div>
-  <div class="set"><span>炎を音の強弱で動かす</span><input type="checkbox" id="s-meter"></div>
-  <div class="set"><span>羽根の枚数</span><select id="s-blades"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></div>
-  <div class="set"><span>曲の合わせ方</span><select id="s-mode">
-    <option value="auto">自動（同じ・半分・2倍）</option><option value="same">豆の音と同じ</option><option value="half">豆の音の半分</option><option value="double">豆の音の2倍</option></select></div>
-  <div class="set"><span>曲の速さを変える幅</span><select id="s-stretch"><option value="5">±5%</option><option value="8">±8%</option><option value="12">±12%</option><option value="16">±16%</option></select></div>
-  <div class="set"><span>つなぎ方</span><select id="s-style"><option value="dj">DJ（拍を合わせて低音を入れ替える）</option><option value="fade">シンプルなフェード</option></select></div>
-  <div class="set"><span>DJのつなぎの長さ</span><select id="s-djbeats"><option value="8">8拍</option><option value="16">16拍</option><option value="32">32拍</option></select></div>
-  <div class="set"><span>手動でも低音を自動で入れ替える</span><input type="checkbox" id="s-lowauto"></div>
-  <div class="set"><span>シンプルなフェードの長さ</span><select id="s-fade"><option value="3">3秒</option><option value="6">6秒</option><option value="10">10秒</option><option value="15">15秒</option></select></div>
-  <div class="set"><span>曲の変わり目で測り直す</span><input type="checkbox" id="s-change"></div>
-  <div class="set"><span>曲の途中でも測り直す</span><select id="s-auto"><option value="0">しない</option><option value="1">1分ごと</option><option value="2">2分ごと</option><option value="3">3分ごと</option><option value="5">5分ごと</option></select></div>
-  <div class="set"><span>測るとき音楽を小さくする</span><input type="checkbox" id="s-duck"></div>
-  <div class="set"><span>焙煎タイマーを表示</span><input type="checkbox" id="s-timer"></div>
-  <div class="set col"><span>画面の案内文</span><input type="text" id="s-guide"></div>
-  <div class="note">Bluetoothスピーカーにマイクが付いていると、測っている8秒間だけ音質が落ちたり、スピーカー側のマイクで聞いたりすることがあります。うまく測れないときは、タップで測ってください。</div>
 </div>
 
 <div id="learn-box" style="display:none"><div id="learn-msg"></div><div class="row" style="justify-content:center;margin-top:10px"><button class="btn" id="learn-skip">スキップ</button><button class="btn" id="learn-stop">終わる</button></div></div>
@@ -873,7 +1026,7 @@ function renderDJ(){
   $('xfader').disabled = !playing;
   const nm = d => { const dk = decks[d]; if(!dk || !dk.track) return '—'; const on = d === cur || (X && X.inc === dk); return on ? (dk.track.title || dk.track.name) : '—'; };
   $('xf-a').textContent = '◀ A ' + nm(0); $('xf-b').textContent = nm(1) + ' B ▶';
-  [0,1].forEach(d=>{ $('mt-'+d).textContent = nm(d); document.querySelector(`.mcol[data-d="${d}"]`).classList.toggle('on', d === cur); });
+  renderDecks(true);
   renderEQUI();
   renderDJStatus();
 }
@@ -1281,6 +1434,7 @@ function frame(now){
     const f = curTrack ? fit(curTrack) : null;
     if(f && playing){ eqOn = true; eqTxt = f.ok ? (f.k===1 ? '＝' : f.k===0.5 ? '×½' : '×2') : '≒'; }
     ms = rt.acc + (rt.running ? Date.now() - rt.start : 0);
+    renderDecks();
     // 表示用のウィンドウへ送る（1秒に30回）
     if(bc && now - lastSend > 33){
       lastSend = now;
@@ -1321,7 +1475,7 @@ function renderLib(){
   box.innerHTML = list.map(t=>{
     const f = fit(t);
     const fitTxt = !t.bpm ? (t.err ? '<span class="fit ng">テンポを測れませんでした</span>' : '<span class="fit">解析中…</span>')
-      : f ? `<span class="fit ${f.ok?'ok':'ng'}">${kLabel(f.k)}・${f.r>=1?'+':''}${((f.r-1)*100).toFixed(1)}%${f.ok?'':'（幅の外）'}</span>` : '';
+      : f ? `<span class="fit ${f.ok?'ok':'ng'}">${kLabel(f.k)}・${f.r>=1?'+':''}${((f.r-1)*100).toFixed(1)}%（→ ${(t.bpm*f.rate).toFixed(1)} BPM）${f.ok?'':'（幅の外）'}</span>` : '';
     return `<div class="trk ${curTrack&&curTrack.id===t.id?'now':''} ${t.use?'':'off'}" data-id="${t.id}">
       <input type="text" class="ti" value="${esc(t.title||t.name)}" placeholder="曲名">
       <input type="text" class="ar" value="${esc(t.artist)}" placeholder="アーティスト（任意）">
@@ -1551,11 +1705,100 @@ $('dj-auto').onclick = async ()=>{
 };
 $('dj-cancel').onclick = ()=>cancelPrepared(false);
 $('xfader').addEventListener('input', ()=>{ userXfader(Number($('xfader').value)/100, 'ui'); });
-document.querySelectorAll('.mcol input[type=range]').forEach(inp=>{
-  const d = Number(inp.closest('.mcol').dataset.d), k = inp.dataset.k;
-  inp.addEventListener('input', ()=>setKnob(d, k, Number(inp.value), 'ui'));
-  inp.addEventListener('dblclick', ()=>{ const v = k === 'vol' ? 1 : 0.5; inp.value = v; setKnob(d, k, v, 'ui'); });
+/* ---- DJ風の操作パネル：つまみ・フェーダー・デッキのボタン・ジョグ ---- */
+const clamp01 = v => Math.max(0, Math.min(1, v));
+function knobVal(el){ const k = el.dataset.k; if(k === 'master') return cfg.vol; const dk = decks[+el.dataset.d]; return dk ? dk.k[k] : (k === 'vol' ? 1 : 0.5); }
+function drawKnob(el, v){ el.querySelector('.kn-dial').style.setProperty('--a', (-135 + 270*v) + 'deg'); }
+function setKnobUI(el, v){
+  if(el.dataset.k === 'master'){ cfg.vol = v; saveCfg(); $('vol').value = v; if(master) master.gain.value = v; }
+  else { ensureAudio(); setKnob(+el.dataset.d, el.dataset.k, v, 'ui'); }
+  drawKnob(el, v);
+}
+document.querySelectorAll('.kn').forEach(el=>{
+  let y0 = 0, v0 = 0, drag = false;
+  el.addEventListener('pointerdown', e=>{ drag = true; y0 = e.clientY; v0 = knobVal(el); try{ el.setPointerCapture(e.pointerId); }catch(err){} e.preventDefault(); });
+  el.addEventListener('pointermove', e=>{
+    if(!drag) return;
+    let v = clamp01(v0 + (y0 - e.clientY)/160);
+    if(el.dataset.k !== 'master' && Math.abs(v - 0.5) < 0.025) v = 0.5;     // 真ん中で止まりやすく
+    setKnobUI(el, v);
+  });
+  const end = ()=>{ drag = false; }; el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+  el.addEventListener('dblclick', ()=>setKnobUI(el, el.dataset.k === 'master' ? 0.85 : 0.5));
+  el.addEventListener('wheel', e=>{ e.preventDefault(); setKnobUI(el, clamp01(knobVal(el) - e.deltaY/800)); }, {passive:false});
+  drawKnob(el, knobVal(el));
 });
+document.querySelectorAll('.vfader').forEach(inp=>{
+  inp.addEventListener('input', ()=>{ ensureAudio(); setKnob(+inp.dataset.d, 'vol', Number(inp.value), 'ui'); });
+  inp.addEventListener('dblclick', ()=>{ inp.value = 1; setKnob(+inp.dataset.d, 'vol', 1, 'ui'); });
+});
+document.querySelectorAll('[data-deckact]').forEach(b=>b.addEventListener('click', ()=>{ ensureAudio(); runButton(b.dataset.deckact + 'AB'[+b.dataset.d]); }));
+function nudgeDeck(d, amt){
+  const dk = decks[d]; if(!dk || !dk.track || dk.el.paused) return;
+  dk.nudge = Math.max(-0.08, Math.min(0.08, dk.nudge + amt)); dk.nudgeHold = performance.now() + 1500;
+}
+[0,1].forEach(d=>{
+  const pl = $('pl-' + d); let x0 = null;
+  pl.addEventListener('pointerdown', e=>{ x0 = e.clientX; try{ pl.setPointerCapture(e.pointerId); }catch(err){} e.preventDefault(); });
+  pl.addEventListener('pointermove', e=>{ if(x0 == null) return; const dx = e.clientX - x0; x0 = e.clientX; nudgeDeck(d, dx*0.0012); });
+  const end = ()=>{ x0 = null; }; pl.addEventListener('pointerup', end); pl.addEventListener('pointercancel', end);
+});
+const mmss = sec => { sec = Math.max(0, Math.floor(sec || 0)); return Math.floor(sec/60) + ':' + String(sec%60).padStart(2,'0'); };
+let lastDeckRender = 0;
+function renderDecks(force){
+  if(VIEW) return;
+  const now = performance.now(); if(!force && now - lastDeckRender < 120) return; lastDeckRender = now;
+  for(const d of [0,1]){
+    const dk = decks[d], sec = document.querySelector(`.deck[data-d="${d}"]`);
+    const active = !!(dk && dk.track && (d === cur || (X && X.inc === dk)));
+    const t = active ? dk.track : null;
+    $('dt-'+d).textContent = t ? (t.title || t.name) : '—';
+    $('da-'+d).textContent = t ? (t.artist || '') : '';
+    let state = '—';
+    if(active){
+      if(X && X.inc === dk) state = X.f < 0.01 ? (X.rate ? 'まもなく MIX' : 'CUE（音量0で待機）') : `MIX ${Math.round(X.f*100)}%`;
+      else if(d === cur) state = playing ? 'ON AIR' : '一時停止';
+    }
+    $('ds-'+d).textContent = state;
+    sec.classList.toggle('onair', active && d === cur && playing);
+    sec.classList.toggle('cue', active && !!X && X.inc === dk);
+    if(t && t.bpm){
+      const pct = (dk.rate - 1)*100, f = fit(t);
+      $('dbo-'+d).textContent = t.bpm.toFixed(1);
+      $('dbn-'+d).textContent = (t.bpm*dk.rate).toFixed(1);
+      $('dbp-'+d).textContent = (pct >= 0 ? '+' : '') + pct.toFixed(1) + '%';
+      $('dk-'+d).textContent = f ? `豆の音 ${Math.round(shan())}／分 の「${kLabel(f.k)}」で合わせています` + (f.ok ? '' : '（調整の幅の外）') : '回転を測ると、豆の音に合わせて速さを変えます';
+    } else { ['dbo-','dbn-','dbp-'].forEach(k=>$(k+d).textContent = '—'); $('dk-'+d).textContent = ''; }
+    const el = dk && dk.el, dur = el && isFinite(el.duration) ? el.duration : 0;
+    $('dprog-'+d).style.width = active && dur ? (el.currentTime/dur*100) + '%' : '0%';
+    $('del-'+d).textContent = active ? mmss(el.currentTime/dk.rate) : '0:00';
+    $('drem-'+d).textContent = active && dur ? '-' + mmss((dur - el.currentTime)/dk.rate) : '-0:00';
+    const ang = active ? (el.currentTime * 200) % 360 : 0;            // ジョグの目印（33回転のレコードのように回る）
+    document.querySelector('#pl-'+d+' .platter-mark').style.transform = `rotate(${ang}deg)`;
+  }
+  $('op-rpm').textContent = st.rpm ? st.rpm.toFixed(1) : '—';
+  $('op-shan').textContent = st.rpm ? `豆の音 ${Math.round(shan())}／分` : '';
+  let lv = 0; for(let i=0;i<NB;i++) lv += LV[i]; lv /= NB;
+  $('vu-l').style.height = (playing ? Math.min(100, lv*110) : 0) + '%';
+}
+
+/* Macの大きな画面では、操作パネルを常に表示する（お客さん向けの画面は左上に縮小して表示） */
+const wantConsole = () => cfg.console === true || (cfg.console !== false && innerWidth >= 1000 && matchMedia('(pointer:fine)').matches);
+function applyLayout(){
+  if(VIEW) return;
+  const on = wantConsole(), stg = $('stage'), slot = $('preview-slot');
+  document.body.classList.toggle('console', on);
+  $('layout-btn').textContent = on ? 'パネルを小さく' : 'パネルを大きく';
+  if(on){
+    const w = slot.getBoundingClientRect().width, sc = w / innerWidth;
+    slot.style.height = (innerHeight * sc) + 'px';
+    const r = slot.getBoundingClientRect();
+    stg.style.transformOrigin = '0 0'; stg.style.transform = `translate(${r.left}px, ${r.top}px) scale(${sc})`;
+  } else { stg.style.transform = ''; slot.style.height = ''; }
+}
+$('layout-btn').onclick = ()=>{ cfg.console = !wantConsole(); saveCfg(); if(!cfg.console) $('sheet').classList.add('open'); applyLayout(); setTimeout(applyLayout, 350); };
+let layoutTm = null;
+addEventListener('resize', ()=>{ clearTimeout(layoutTm); layoutTm = setTimeout(applyLayout, 120); });
 $('dj-swap').onclick = swapLow;
 $('stop').onclick = stopAll;
 $('measure').onclick = ()=>measure(false);
@@ -1643,10 +1886,8 @@ function setKnob(d, k, v, src){
   if(src !== 'ui') renderEQUI();
 }
 function renderEQUI(){
-  document.querySelectorAll('.mcol').forEach(col=>{
-    const dk = decks[Number(col.dataset.d)]; if(!dk) return;
-    col.querySelectorAll('input[type=range]').forEach(inp=>{ if(document.activeElement !== inp) inp.value = dk.k[inp.dataset.k]; });
-  });
+  document.querySelectorAll('.kn').forEach(el=>drawKnob(el, knobVal(el)));
+  document.querySelectorAll('.vfader').forEach(inp=>{ const dk = decks[+inp.dataset.d]; if(dk && document.activeElement !== inp) inp.value = dk.k.vol; });
 }
 function swapLow(){
   if(!X) return; X.lowAuto = false;
@@ -1767,7 +2008,7 @@ function runAction(act, val){
     case 'midA': case 'midB': setKnob(deckOf(act), 'mid', v, 'midi'); break;
     case 'lowA': case 'lowB': setKnob(deckOf(act), 'low', v, 'midi'); break;
     case 'filtA': case 'filtB': setKnob(deckOf(act), 'filt', v, 'midi'); break;
-    case 'master': cfg.vol = v; saveCfg(); $('vol').value = v; if(master) master.gain.value = v; break;
+    case 'master': cfg.vol = v; saveCfg(); $('vol').value = v; if(master) master.gain.value = v; renderEQUI(); break;
     case 'browse': {
       const sel = $('dj-next'), n = sel.options.length; if(!n) break;
       const step = Math.sign(relOf(val));
@@ -1879,8 +2120,9 @@ $('open-display').onclick = ()=>{
     tracks = await idbReq(store('readonly').getAll());
     tracks.forEach(t=>{ if(t.use === undefined) t.use = true; });
   }catch(e){ await say('曲を保存する場所を開けませんでした。プライベートブラウズでは使えません。'); }
-  renderLib(); renderPlayBtn(); renderRpm(); renderDJ();
+  renderLib(); renderPlayBtn(); renderRpm(); renderDJ(); applyLayout();
 })();
+if(!VIEW){ setTimeout(applyLayout, 50); setTimeout(applyLayout, 400); }
 
 // 動作確認用の窓口
 window.__stage = {onMidi: e=>onMidi(e), get midiMap(){ return midiMap; }, startLearn: a=>startLearn(a), userXfader: (v,src)=>userXfader(v,src), setKnob: (d,k,v)=>setKnob(d,k,v,'midi'), get X(){ return X; }, decks, prepare, go, autoNext, LV, cfg, applyView, beans: ()=>beanArr.map(b=>[b.mode, Math.round(Math.hypot(b.x-200,b.y-200)), Math.round(b.x), Math.round(b.y)]),get tracks(){ return tracks; }, setRpm, fit, analyzeTempo, get deck(){ return cur>=0 ? decks[cur] : null; }, get curTrack(){ return curTrack; }, get playing(){ return playing; }};
