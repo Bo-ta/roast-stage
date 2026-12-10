@@ -113,6 +113,24 @@ body.retro #prog i{background:repeating-linear-gradient(90deg,#ff8a3a 0 6px,tran
 #xfader{height:36px}
 #xfader::-webkit-slider-thumb{width:34px;height:34px}
 #dj-next{background:#2c1e14;border:1px solid #4a3424;border-radius:10px;padding:11px 8px;font-size:14px;min-width:0}
+.mixer{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.mcol{background:#21160e;border:1px solid #33241a;border-radius:12px;padding:8px 10px}
+.mcol.on{border-color:var(--ember)}
+.mtitle{font-size:12px;color:var(--muted);margin-bottom:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mtitle b{color:var(--cream);margin-right:6px}
+.mcol label{display:grid;grid-template-columns:66px 1fr;align-items:center;font-size:12px;color:var(--muted);gap:6px;margin:2px 0}
+#learn-box{position:fixed;left:50%;top:max(20px,env(safe-area-inset-top));transform:translateX(-50%);z-index:60;background:#2a1a0f;border:2px solid var(--ember);
+  border-radius:16px;padding:16px 22px;min-width:min(520px,92vw);text-align:center;font-size:18px;line-height:1.6;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+#learn-msg small{display:block;font-size:13px;color:var(--muted)}
+#toast{position:fixed;left:max(16px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));z-index:25;background:rgba(40,26,16,.92);border:1px solid var(--line);
+  border-radius:12px;padding:10px 16px;font-size:15px;max-width:60vw;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.on{opacity:1}
+body.display #toast, body.display #learn-box{display:none !important}
+.mrow{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #2c1e14;font-size:14px}
+.mrow .nm{flex:1}
+.mrow .ky{font-size:12px;color:var(--muted);min-width:84px;text-align:right}
+.mrow button{background:#2c1e14;border:1px solid #4a3424;border-radius:8px;padding:5px 9px;font-size:13px}
+.mrow.learning{background:#3a2412}
 .knob{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:2px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
@@ -254,17 +272,44 @@ body.display{cursor:none}
   <div class="seg"><button id="mix-auto">自動でつなぐ</button><button id="mix-man">自分でつなぐ</button></div>
   <div class="row" style="margin-top:10px"><select id="dj-next" class="grow"></select><button class="btn" id="dj-load">準備</button></div>
   <div id="dj-status" class="note"></div>
-  <div class="xf-labels"><span id="xf-a">いまの曲</span><span id="xf-b">次の曲</span></div>
+  <div class="xf-labels"><span id="xf-a">A</span><span id="xf-b">B</span></div>
   <input type="range" id="xfader" min="0" max="100" value="0" step="0.5">
-  <div class="grid2" style="margin-top:6px">
-    <label class="knob">いまの曲の低音<input type="range" id="low-a" min="-26" max="6" step="1" value="0"></label>
-    <label class="knob">次の曲の低音<input type="range" id="low-b" min="-26" max="6" step="1" value="0"></label>
+  <div class="mixer">
+    <div class="mcol" data-d="0">
+      <div class="mtitle"><b>デッキA</b><span id="mt-0">—</span></div>
+      <label>高<input type="range" data-k="high" min="0" max="1" step="0.01" value="0.5"></label>
+      <label>中<input type="range" data-k="mid" min="0" max="1" step="0.01" value="0.5"></label>
+      <label>低<input type="range" data-k="low" min="0" max="1" step="0.01" value="0.5"></label>
+      <label>フィルター<input type="range" data-k="filt" min="0" max="1" step="0.01" value="0.5"></label>
+      <label>音量<input type="range" data-k="vol" min="0" max="1" step="0.01" value="1"></label>
+    </div>
+    <div class="mcol" data-d="1">
+      <div class="mtitle"><b>デッキB</b><span id="mt-1">—</span></div>
+      <label>高<input type="range" data-k="high" min="0" max="1" step="0.01" value="0.5"></label>
+      <label>中<input type="range" data-k="mid" min="0" max="1" step="0.01" value="0.5"></label>
+      <label>低<input type="range" data-k="low" min="0" max="1" step="0.01" value="0.5"></label>
+      <label>フィルター<input type="range" data-k="filt" min="0" max="1" step="0.01" value="0.5"></label>
+      <label>音量<input type="range" data-k="vol" min="0" max="1" step="0.01" value="1"></label>
+    </div>
   </div>
+  <div class="note">高・中・低・フィルターは、真ん中が元の音です。ダブルクリック（ダブルタップ）で真ん中に戻ります。左のデッキA・右のデッキBは、コントローラーの左右のデッキと同じです。</div>
   <div class="grid3" style="margin-top:8px">
     <button class="btn" id="dj-auto">自動でつなぐ</button>
     <button class="btn" id="dj-swap">低音入替</button>
     <button class="btn" id="dj-cancel">取り消し</button>
   </div>
+
+  <h2>コントローラー（Party Mix IIIなど）</h2>
+  <div id="midi-status" class="note">コントローラーはつながっていません。なくても、この画面だけで操作できます。</div>
+  <div class="grid2">
+    <button class="btn pri" id="midi-connect">コントローラーをつなぐ</button>
+    <button class="btn" id="midi-wizard">割り当てを順番に設定</button>
+  </div>
+  <div id="midi-last" class="note"></div>
+  <details id="midi-details"><summary class="note" style="cursor:pointer">割り当ての一覧（1つずつ設定・解除）</summary><div id="midi-list"></div>
+    <div class="set"><span>ボタンを光らせる（試験的）</span><input type="checkbox" id="s-midiled"></div>
+    <button class="btn" id="midi-clear" style="width:100%;margin-top:8px">割り当てを全部消す</button>
+  </details>
 
   <h2>お客さん向けの画面（2画面）</h2>
   <button class="btn" id="open-display" style="width:100%">表示用の画面を別のウィンドウで開く</button>
@@ -317,6 +362,8 @@ body.display{cursor:none}
   <div class="note">Bluetoothスピーカーにマイクが付いていると、測っている8秒間だけ音質が落ちたり、スピーカー側のマイクで聞いたりすることがあります。うまく測れないときは、タップで測ってください。</div>
 </div>
 
+<div id="learn-box" style="display:none"><div id="learn-msg"></div><div class="row" style="justify-content:center;margin-top:10px"><button class="btn" id="learn-skip">スキップ</button><button class="btn" id="learn-stop">終わる</button></div></div>
+<div id="toast"></div>
 <div id="dlg"><div><p id="dlg-msg"></p><div class="row"><button class="btn" id="dlg-no">やめる</button><button class="btn pri" id="dlg-yes">OK</button></div></div></div>
 
 <script>
@@ -324,7 +371,7 @@ body.display{cursor:none}
 'use strict';
 const $ = id => document.getElementById(id);
 const CFG_KEY = 'roast-stage-v1';
-const DEF = {mix:'auto', style:'dj', djBeats:16, lowAuto:true, theme:'real', meter:true, blades:3, mode:'auto', stretch:8, fade:6, vol:0.85, auto:0, change:true, duck:true, timer:true,
+const DEF = {midiLed:false, mix:'auto', style:'dj', djBeats:16, lowAuto:true, theme:'real', meter:true, blades:3, mode:'auto', stretch:8, fade:6, vol:0.85, auto:0, change:true, duck:true, timer:true,
   guide:'このBGMは、焙煎ドラムの回転（豆の音）に合わせて、速さを変えて流しています。'};
 let cfg = DEF;
 try{ cfg = Object.assign({}, DEF, JSON.parse(localStorage.getItem(CFG_KEY)||'{}')); }catch(e){}
@@ -540,14 +587,34 @@ function ensureAudio(){
     const el = new Audio(); el.preload = 'auto'; el.playsInline = true; el.setAttribute('playsinline','');
     el.preservesPitch = true; el.webkitPreservesPitch = true; el.mozPreservesPitch = true;
     const src = actx.createMediaElementSource(el);
+    // 1台のデッキ：曲 → 低音 → 中音 → 高音 → フィルター → 音量（チャンネルフェーダー） → つなぎ用の音量 → まとめ
     const low = actx.createBiquadFilter(); low.type = 'lowshelf'; low.frequency.value = 220; low.gain.value = 0;
+    const mid = actx.createBiquadFilter(); mid.type = 'peaking'; mid.frequency.value = 1000; mid.Q.value = 0.7; mid.gain.value = 0;
+    const high = actx.createBiquadFilter(); high.type = 'highshelf'; high.frequency.value = 4000; high.gain.value = 0;
+    const filt = actx.createBiquadFilter(); filt.type = 'lowpass'; filt.frequency.value = 22000; filt.Q.value = 0.7;
+    const ch = actx.createGain(); ch.gain.value = 1;
     const g = actx.createGain(); g.gain.value = 0;
-    src.connect(low); low.connect(g); g.connect(mix);
-    const dk = {el, low, g, url:null, track:null, rate:1, glide:1, base:1, measured:false};
+    src.connect(low); low.connect(mid); mid.connect(high); high.connect(filt); filt.connect(ch); ch.connect(g); g.connect(mix);
+    const dk = {el, low, mid, high, filt, ch, g, url:null, track:null, rate:1, glide:1, base:1, measured:false,
+      k:{high:.5, mid:.5, low:.5, filt:.5, vol:1}, autoLow:0, nudge:0, nudgeHold:0};
     el.addEventListener('ended', ()=>onEnded(dk));
     decks.push(dk);
   }
   actx.resume().catch(()=>{});
+}
+/* つまみの値（0〜1、真ん中0.5が元の音）→ 音の変え方 */
+const knobDb = v => Math.abs(v - 0.5) < 0.02 ? 0 : v < 0.5 ? -26 * Math.pow((0.5 - v)/0.5, 1.2) : 6 * (v - 0.5)/0.5;
+function applyEQ(dk, tau){
+  if(!actx || !dk.low) return;
+  const t = tau || 0.02;
+  setP(dk.low.gain, Math.max(-40, knobDb(dk.k.low) + dk.autoLow), t);
+  setP(dk.mid.gain, knobDb(dk.k.mid), t);
+  setP(dk.high.gain, knobDb(dk.k.high), t);
+  const v = dk.k.filt;
+  if(Math.abs(v - 0.5) < 0.03){ dk.filt.type = 'lowpass'; setP(dk.filt.frequency, 22000, t); dk.filt.Q.value = 0.7; }
+  else if(v < 0.5){ dk.filt.type = 'lowpass'; setP(dk.filt.frequency, 20000 * Math.pow(250/20000, (0.5 - v)/0.5), t); dk.filt.Q.value = 1.1; }
+  else { dk.filt.type = 'highpass'; setP(dk.filt.frequency, 20 * Math.pow(6000/20, (v - 0.5)/0.5), t); dk.filt.Q.value = 1.1; }
+  setP(dk.ch.gain, dk.k.vol * dk.k.vol, t);
 }
 function ramp(param, to, sec){
   const t = actx.currentTime;
@@ -606,19 +673,21 @@ async function loadDeck(dk, t){
   setRate(dk, dk.base);
   dk.el.addEventListener('loadedmetadata', ()=>setRate(dk, dk.rate), {once:true});
   dk.g.gain.cancelScheduledValues(actx.currentTime); dk.g.gain.value = 0;
-  dk.low.gain.cancelScheduledValues(actx.currentTime); dk.low.gain.value = 0;
+  dk.autoLow = 0; applyEQ(dk, 0.01);
   await dk.el.play();
 }
 
 // 最初の1曲（または止まっているところから）
-async function startFresh(t){
+async function startFresh(t, di){
   ensureAudio();
   if(X) cancelPrepared(true);
-  const dk = decks[0], other = decks[1];
+  di = di === 1 ? 1 : 0;
+  const dk = decks[di], other = decks[1 - di];
+  xfEngaged = false;
   [dk, other].forEach(d=>{ d.el.pause(); d.g.gain.value = 0; });
   try{ await loadDeck(dk, t); }catch(e){ await say('再生できませんでした。もう一度「再生」を押してください。'); return; }
   ramp(dk.g.gain, 1, 0.8);
-  cur = 0; curTrack = t; playing = true;
+  cur = di; curTrack = t; playing = true;
   history.push(t.id); if(history.length > 50) history.shift();
   keepAwake(); renderNow(); renderLib(); renderPlayBtn(); renderDJ();
 }
@@ -633,7 +702,7 @@ async function prepare(t, auto){
   try{ await loadDeck(inc, t); }catch(e){ return null; }
   const dj = cfg.style !== 'fade' && t.bpm && out.track.bpm;
   X = {inc, out, f:0, rate:null, lowAuto: dj && (auto || cfg.lowAuto), dj, auto: !!auto, waitUntil:0};
-  if(dj){ inc.low.gain.value = X.lowAuto ? LOW_CUT : 0; setTimeout(()=>{ if(X && X.inc === inc) alignNow(inc, out); }, 150); }
+  if(dj){ inc.autoLow = X.lowAuto ? LOW_CUT : 0; applyEQ(inc, 0.01); setTimeout(()=>{ if(X && X.inc === inc) alignNow(inc, out); }, 150); }
   renderDJ(); renderNow();
   return X;
 }
@@ -643,7 +712,7 @@ function go(beatsLen){
   const out = X.out;
   const len = X.dj ? (beatsLen || cfg.djBeats) * 60 / tempoOf(out) : cfg.fade;
   X.rate = (1 - X.f) > 0 ? 1/len : 10;
-  X.waitUntil = 0;
+  X.waitUntil = 0; xfEngaged = false;
   if(X.dj && X.f === 0){
     const b = beatPos(out), nb = Math.ceil(b/4 + 0.05) * 4;          // 次の4拍の頭
     X.waitUntil = performance.now() + (nb - b) * 60 / tempoOf(out) * 1000;
@@ -666,25 +735,25 @@ function applyFader(){
   const gi = X.dj ? Math.sin(f*Math.PI/2) : f, go_ = X.dj ? Math.cos(f*Math.PI/2) : 1 - f;
   setP(X.inc.g.gain, gi, 0.02); setP(X.out.g.gain, go_, 0.02);
   if(X.lowAuto){
-    setP(X.inc.low.gain, f < 0.5 ? LOW_CUT : 0, 0.06);
-    setP(X.out.low.gain, f < 0.5 ? 0 : LOW_CUT, 0.06);
+    X.inc.autoLow = f < 0.5 ? LOW_CUT : 0; X.out.autoLow = f < 0.5 ? 0 : LOW_CUT;
+    applyEQ(X.inc, 0.06); applyEQ(X.out, 0.06);
   }
 }
 function finishMix(){
   if(!X) return;
   const {inc, out} = X;
-  setP(inc.g.gain, 1, 0.03); setP(inc.low.gain, 0, 0.06);
+  setP(inc.g.gain, 1, 0.03); inc.autoLow = 0; applyEQ(inc, 0.06);
   setP(out.g.gain, 0, 0.03);
-  const oel = out.el; setTimeout(()=>{ if(decks[cur] !== out){ oel.pause(); out.low.gain.value = 0; } }, 300);
+  const oel = out.el; setTimeout(()=>{ if(decks[cur] !== out){ oel.pause(); out.autoLow = 0; applyEQ(out); } }, 300);
   cur = decks.indexOf(inc); curTrack = inc.track;
   history.push(inc.track.id); if(history.length > 50) history.shift();
-  X = null; $('low-a').value = 0; $('low-b').value = 0;
-  renderNow(); renderLib(); renderDJ();
+  X = null;
+  renderNow(); renderLib(); renderDJ(); ledUpdate();
 }
 function cancelPrepared(silent){
   if(!X) return;
   const {inc, out} = X;
-  setP(inc.g.gain, 0, 0.08); setP(out.g.gain, 1, 0.08); setP(out.low.gain, 0, 0.06);
+  setP(inc.g.gain, 0, 0.08); setP(out.g.gain, 1, 0.08); out.autoLow = 0; inc.autoLow = 0; applyEQ(out, 0.06); applyEQ(inc, 0.06);
   const iel = inc.el; setTimeout(()=>{ if(decks[cur] !== inc) iel.pause(); }, 400);
   X = null;
   if(!silent){ renderDJ(); renderNow(); }
@@ -754,7 +823,8 @@ setInterval(()=>{
     if(!dk.track || dk.el.paused) return;
     if(Math.abs(dk.glide - dk.base) > 0.0005) dk.glide += Math.sign(dk.base - dk.glide) * Math.min(0.001, Math.abs(dk.base - dk.glide));
     let r = dk.glide;
-    if(X && X.dj && dk === X.inc){                  // 次の曲の拍を、いまの曲に寄せ続ける
+    if(dk.nudge){ r *= 1 + dk.nudge; dk.nudge *= 0.8; if(Math.abs(dk.nudge) < 0.0005) dk.nudge = 0; }
+    if(X && X.dj && dk === X.inc && now > dk.nudgeHold){   // 次の曲の拍を、いまの曲に寄せ続ける（ジョグで触った直後は休む）
       const e = phaseErr(X.inc, X.out);
       if(e != null){ X.err = e; r *= 1 - Math.max(-0.03, Math.min(0.03, e*0.8)); }
     }
@@ -763,7 +833,7 @@ setInterval(()=>{
   if(X && playing){
     if(X.rate && now >= X.waitUntil){
       X.f = Math.min(1, X.f + X.rate*dt); applyFader();
-      $('xfader').value = X.f*100;
+      $('xfader').value = fToXf(X.f)*100;
       if(X.f >= 1){ finishMix(); return; }
     }
     // 手動で止めたまま、いまの曲が終わりそうなら仕上げる
@@ -793,16 +863,16 @@ function renderDJ(){
   sel.innerHTML = `<option value="">おまかせ${sug ? '（' + esc(sug.title||sug.name) + '）' : ''}</option>` + list.map(({t,f})=>
     `<option value="${t.id}">${esc(t.title||t.name)}${f ? '　' + (f.ok ? '' : '△') + kLabel(f.k) + ' ' + (f.r>=1?'+':'') + ((f.r-1)*100).toFixed(0) + '%' : ''}</option>`).join('');
   if([...sel.options].some(o=>o.value===keep)) sel.value = keep;
-  if(!X) $('xfader').value = 0;
+  $('xfader').value = cur < 0 ? 0 : fToXf(X ? X.f : 0)*100;
   $('dj-load').disabled = !playing;
   $('dj-auto').disabled = !playing;
   $('dj-cancel').disabled = !X;
   $('dj-swap').disabled = !X;
-  $('xfader').disabled = !X;
-  $('low-b').disabled = !X;
-  if(X){ $('low-b').value = X.inc.low.gain.value; }
-  $('xf-a').textContent = curTrack ? '◀ ' + (curTrack.title||curTrack.name) : 'いまの曲';
-  $('xf-b').textContent = X ? (X.inc.track.title||X.inc.track.name) + ' ▶' : '次の曲';
+  $('xfader').disabled = !playing;
+  const nm = d => { const dk = decks[d]; if(!dk || !dk.track) return '—'; const on = d === cur || (X && X.inc === dk); return on ? (dk.track.title || dk.track.name) : '—'; };
+  $('xf-a').textContent = '◀ A ' + nm(0); $('xf-b').textContent = nm(1) + ' B ▶';
+  [0,1].forEach(d=>{ $('mt-'+d).textContent = nm(d); document.querySelector(`.mcol[data-d="${d}"]`).classList.toggle('on', d === cur); });
+  renderEQUI();
   renderDJStatus();
 }
 function renderDJStatus(){
@@ -1423,8 +1493,8 @@ setInterval(()=>{
 
 /* ---------- タップで測る（1回転ごと） ---------- */
 let taps = [];
-$('tap').addEventListener('pointerdown', e=>{
-  e.preventDefault();
+$('tap').addEventListener('pointerdown', e=>{ e.preventDefault(); tapRotation(); });
+function tapRotation(){
   const now = performance.now();
   if(taps.length && now - taps[taps.length-1] > 4000) taps = [];
   taps.push(now); if(taps.length > 7) taps.shift();
@@ -1433,8 +1503,9 @@ $('tap').addEventListener('pointerdown', e=>{
     const iv = (taps[taps.length-1] - taps[0]) / (taps.length-1);
     setRpm(60000/iv, 'タップ');
     el.textContent = `${st.rpm} rpm（${taps.length}回）`;
-  } else el.textContent = `あと${3-taps.length}回タップ`;
-});
+    if(typeof toast === 'function') toast(`タップ：${st.rpm} rpm`);
+  } else { el.textContent = `あと${3-taps.length}回タップ`; if(typeof toast === 'function') toast(`タップ：あと${3-taps.length}回`); }
+}
 
 /* ---------- 画面を消さない ---------- */
 let wake = null;
@@ -1461,27 +1532,13 @@ $('dj-auto').onclick = async ()=>{
   await autoNext(t || null);
 };
 $('dj-cancel').onclick = ()=>cancelPrepared(false);
-$('xfader').addEventListener('input', ()=>{
-  if(!X) return;
-  X.rate = null; X.waitUntil = 0; X.f = Number($('xfader').value)/100; applyFader();
-  if(X.f >= 0.995) finishMix();
-  renderDJStatus();
+$('xfader').addEventListener('input', ()=>{ userXfader(Number($('xfader').value)/100, 'ui'); });
+document.querySelectorAll('.mcol input[type=range]').forEach(inp=>{
+  const d = Number(inp.closest('.mcol').dataset.d), k = inp.dataset.k;
+  inp.addEventListener('input', ()=>setKnob(d, k, Number(inp.value), 'ui'));
+  inp.addEventListener('dblclick', ()=>{ const v = k === 'vol' ? 1 : 0.5; inp.value = v; setKnob(d, k, v, 'ui'); });
 });
-$('low-a').addEventListener('input', ()=>{
-  const d = curDeck(); if(!d) return;
-  if(X) X.lowAuto = false;
-  setP(d.low.gain, Number($('low-a').value), 0.03);
-});
-$('low-b').addEventListener('input', ()=>{
-  if(!X) return; X.lowAuto = false;
-  setP(X.inc.low.gain, Number($('low-b').value), 0.03);
-});
-$('dj-swap').onclick = ()=>{
-  if(!X) return; X.lowAuto = false;
-  const incCut = X.inc.low.gain.value < -6;
-  setP(X.inc.low.gain, incCut ? 0 : LOW_CUT, 0.06); setP(X.out.low.gain, incCut ? LOW_CUT : 0, 0.06);
-  $('low-b').value = incCut ? 0 : LOW_CUT; $('low-a').value = incCut ? LOW_CUT : 0;
-};
+$('dj-swap').onclick = swapLow;
 $('stop').onclick = stopAll;
 $('measure').onclick = ()=>measure(false);
 $('rpm-m').onclick = ()=>{ if(st.rpm) setRpm(st.rpm-1, '手入力'); };
@@ -1509,6 +1566,7 @@ bindSet('s-theme', 'theme', String, applyView);
 bindSet('s-style', 'style', String, renderDJ);
 bindSet('s-djbeats', 'djBeats', Number);
 bindSet('s-lowauto', 'lowAuto', Boolean);
+bindSet('s-midiled', 'midiLed', Boolean, ledUpdate);
 bindSet('s-meter', 'meter', Boolean);
 bindSet('s-timer', 'timer', Boolean, applyView);
 bindSet('s-guide', 'guide', String, applyView);
@@ -1529,6 +1587,248 @@ applyView();
     el.textContent = '✓ オフラインの準備ができています。電波のない場所でも、ホーム画面のアイコンから開けます。';
   }).catch(()=>{ el.textContent = 'オフライン用の保存に失敗しました。sw.js がアップロードされているか確認してください。'; });
 })();
+
+
+/* ===== ミキサーの操作（画面のつまみ・コントローラー共通） ===== */
+let xfEngaged = false, preparingX = false;
+const xfToF = v => cur === 1 ? 1 - v : v;          // 物理の左右（A/B）→ つなぎの進み具合
+const fToXf = f => cur === 1 ? 1 - f : f;
+async function userXfader(v, src){
+  if(!playing || cur < 0) return;
+  if(src === 'midi' && !xfEngaged){
+    const now = fToXf(X ? X.f : 0);
+    if(Math.abs(v - now) < 0.06) xfEngaged = true;
+    else { toast(`クロスフェーダーを今の位置（${now < 0.5 ? 'A' : 'B'}側 ${Math.round(now*100)}%）まで動かすと、操作を引き継ぎます`); return; }
+  }
+  const f = xfToF(v);
+  if(!X){
+    if(f < 0.03 || preparingX) return;
+    preparingX = true;
+    const id = $('dj-next').value, t = id ? tracks.find(x=>x.id===id) : pickNext(curTrack && curTrack.id);
+    if(t) await prepare(t, false);
+    preparingX = false;
+    if(!X) return;
+  }
+  X.rate = null; X.waitUntil = 0; X.f = xfToF(v); applyFader();
+  if(X.f >= 0.995) finishMix();
+  else if(X.f <= 0.002 && src === 'ui'){ /* 戻しきっても準備した曲は残す */ }
+  renderDJStatus();
+}
+function setKnob(d, k, v, src){
+  ensureAudio();
+  const dk = decks[d]; if(!dk) return;
+  dk.k[k] = v;
+  if(k === 'low' && X && (X.inc === dk || X.out === dk) && X.lowAuto){   // 低音を自分で触ったら、自動の入れ替えはやめる
+    X.lowAuto = false; X.inc.autoLow = 0; X.out.autoLow = 0; applyEQ(X.inc); applyEQ(X.out);
+  }
+  applyEQ(dk);
+  if(src !== 'ui') renderEQUI();
+}
+function renderEQUI(){
+  document.querySelectorAll('.mcol').forEach(col=>{
+    const dk = decks[Number(col.dataset.d)]; if(!dk) return;
+    col.querySelectorAll('input[type=range]').forEach(inp=>{ if(document.activeElement !== inp) inp.value = dk.k[inp.dataset.k]; });
+  });
+}
+function swapLow(){
+  if(!X) return; X.lowAuto = false;
+  const incCut = X.inc.autoLow < -6 || X.inc.k.low < 0.2;
+  X.inc.autoLow = 0; X.out.autoLow = 0;
+  X.inc.k.low = incCut ? 0.5 : 0; X.out.k.low = incCut ? 0 : 0.5;
+  applyEQ(X.inc, 0.06); applyEQ(X.out, 0.06); renderEQUI();
+  toast(incCut ? '低音を次の曲へ入れ替えました' : '低音をいまの曲へ戻しました');
+}
+let toastTm = null;
+function toast(msg){
+  if(VIEW) return;
+  const el = $('toast'); el.textContent = msg; el.classList.add('on');
+  clearTimeout(toastTm); toastTm = setTimeout(()=>el.classList.remove('on'), 2200);
+}
+
+/* ===== コントローラー（MIDI） =====
+   ・MacのChromeで使える（iPadのSafariは非対応）
+   ・どの機種でも使えるよう、操作ごとに「学習」させて割り当てる（MIDIラーン） */
+const MIDI_KEY = 'roast-stage-midi-v1';
+const ACTIONS = [
+  ['xfader','クロスフェーダー','abs'],
+  ['volA','デッキA 音量（チャンネルフェーダー）','abs'], ['volB','デッキB 音量（チャンネルフェーダー）','abs'],
+  ['highA','デッキA 高音（HIGH）','abs'], ['midA','デッキA 中音（MID）','abs'], ['lowA','デッキA 低音（LOW）','abs'], ['filtA','デッキA フィルター','abs'],
+  ['highB','デッキB 高音（HIGH）','abs'], ['midB','デッキB 中音（MID）','abs'], ['lowB','デッキB 低音（LOW）','abs'], ['filtB','デッキB フィルター','abs'],
+  ['master','全体の音量（MASTER）','abs'],
+  ['playA','デッキA PLAY','btn'], ['playB','デッキB PLAY','btn'],
+  ['cueA','デッキA CUE（頭出し）','btn'], ['cueB','デッキB CUE（頭出し）','btn'],
+  ['browse','曲を選ぶ（ブラウズのつまみを回す）','rel'],
+  ['loadA','デッキAに読み込む（LOAD A）','btn'], ['loadB','デッキBに読み込む（LOAD B）','btn'],
+  ['jogA','デッキA ジョグ（回して拍を前後に微調整）','rel'], ['jogB','デッキB ジョグ（回して拍を前後に微調整）','rel'],
+  ['autoMix','自動でつなぐ','btn'], ['swapLow','低音入替','btn'],
+  ['measure','8秒聞いて回転を測る','btn'], ['tap','タップで回転を測る（1回転ごと）','btn'],
+  ['modeToggle','自動／自分でつなぐ を切り替え','btn'], ['cancel','準備した曲の取り消し','btn'],
+];
+const ACT = Object.fromEntries(ACTIONS.map(a=>[a[0], {label:a[1], kind:a[2]}]));
+let midiMap = {};
+try{ midiMap = JSON.parse(localStorage.getItem(MIDI_KEY) || '{}'); }catch(e){}
+const saveMidi = () => { try{ localStorage.setItem(MIDI_KEY, JSON.stringify(midiMap)); }catch(e){} };
+let midi = null, learning = null, learnBuf = null, wizardIdx = -1;
+const keyOf = act => Object.keys(midiMap).find(k => midiMap[k] === act);
+const keyLabel = k => !k ? '未設定' : k.startsWith('cc:') ? `CC ${k.split(':')[2]}（ch${k.split(':')[1]}）` : k.startsWith('n:') ? `ノート ${k.split(':')[2]}（ch${k.split(':')[1]}）` : 'ピッチ（ch' + k.split(':')[1] + '）';
+
+async function midiConnect(gesture){
+  if(VIEW) return;
+  if(!navigator.requestMIDIAccess){
+    if(gesture) say('このブラウザはコントローラー（MIDI）に対応していません。MacのChromeで開いてください。（iPadのSafariは対応していません）');
+    renderMidi(); return;
+  }
+  if(gesture) ensureAudio();
+  try{ midi = await navigator.requestMIDIAccess({sysex:false}); }
+  catch(e){ if(gesture) say('コントローラーの使用が許可されませんでした。Chromeのアドレスバー左のアイコンから「MIDIデバイス」を許可してください。'); renderMidi(); return; }
+  midi.onstatechange = ()=>{ bindMidi(); };
+  bindMidi();
+}
+function bindMidi(){
+  if(!midi) return;
+  for(const inp of midi.inputs.values()) inp.onmidimessage = onMidi;
+  renderMidi(); ledUpdate();
+}
+function midiNames(){ return midi ? [...midi.inputs.values()].filter(i=>i.state !== 'disconnected').map(i=>i.name) : []; }
+function onMidi(e){
+  const d = e.data, st = d[0] & 0xf0, ch = (d[0] & 0x0f) + 1;
+  let key, val;
+  if(st === 0xB0){ key = `cc:${ch}:${d[1]}`; val = d[2]; }
+  else if(st === 0x90 || st === 0x80){ key = `n:${ch}:${d[1]}`; val = (st === 0x90 && d[2] > 0) ? 127 : 0; }
+  else if(st === 0xE0){ key = `pb:${ch}`; val = ((d[2] << 7) | d[1]) / 16383 * 127; }
+  else return;
+  $('midi-last').textContent = `受信：${keyLabel(key)} = ${Math.round(val)}` + (midiMap[key] ? ` → ${ACT[midiMap[key]].label}` : '');
+  if(learning){ learnInput(key, val); return; }
+  const act = midiMap[key]; if(act) runAction(act, val);
+}
+function learnInput(key, val){
+  const kind = ACT[learning].kind;
+  if(kind === 'btn'){ if(val === 0) return; }
+  else if(key.startsWith('n:')) return;                 // つまみ・ジョグの学習中は、触っただけのノートは無視
+  if(kind === 'btn'){ assign(learning, key); return; }
+  // つまみ・フェーダー・ジョグ：0.5秒間の動きを見て、一番大きく動いた信号を選ぶ（細かい補助信号を避ける）
+  if(!learnBuf){ learnBuf = {}; setTimeout(()=>{
+    const b = learnBuf; learnBuf = null; if(!learning) return;
+    // 高精度のつまみは「上位（CC 0〜31）」と「下位（CC 32〜63）」を組で送る。下位は細かく揺れるので使わない
+    for(const k of Object.keys(b)){ const [, c, n] = k.split(':'); if(k.startsWith('cc:') && +n >= 32 && +n < 64 && b[`cc:${c}:${+n - 32}`]) delete b[k]; }
+    const best = Object.entries(b).sort((x,y)=> (y[1].n - x[1].n) || ((y[1].max - y[1].min) - (x[1].max - x[1].min)))[0];
+    if(best) assign(learning, best[0]);
+  }, 500); }
+  const r = learnBuf[key] || (learnBuf[key] = {min:val, max:val, n:0});
+  r.min = Math.min(r.min, val); r.max = Math.max(r.max, val); r.n++;
+}
+function assign(act, key){
+  for(const k of Object.keys(midiMap)) if(midiMap[k] === act || k === key) delete midiMap[k];
+  midiMap[key] = act; saveMidi();
+  toast(`「${ACT[act].label}」に割り当てました`);
+  learning = null;
+  if(wizardIdx >= 0) wizardStep(wizardIdx + 1); else { $('learn-box').style.display = 'none'; renderMidi(); }
+}
+function startLearn(act){
+  learning = act; learnBuf = null;
+  const kind = ACT[act].kind;
+  $('learn-msg').innerHTML = `「<b>${ACT[act].label}</b>」を${kind === 'btn' ? '押して' : kind === 'rel' ? '回して' : '大きく動かして'}ください` +
+    (wizardIdx >= 0 ? `<small>${wizardIdx + 1}／${ACTIONS.length}　ない操作は「スキップ」</small>` : '<small>やめるときは「終わる」</small>');
+  $('learn-box').style.display = '';
+  renderMidi();
+}
+function wizardStep(i){
+  if(i >= ACTIONS.length){ wizardIdx = -1; learning = null; $('learn-box').style.display = 'none'; renderMidi(); say('割り当てが終わりました。'); return; }
+  wizardIdx = i; startLearn(ACTIONS[i][0]);
+}
+function stopLearn(){ learning = null; learnBuf = null; wizardIdx = -1; $('learn-box').style.display = 'none'; renderMidi(); }
+const relOf = v => v < 64 ? v : v - 128;              // ジョグ・ブラウズの回転（右回り＋、左回り−）
+function runAction(act, val){
+  ensureAudio();
+  if(actx && actx.state !== 'running') toast('音を出す準備のため、画面を一度クリックしてください');
+  const v = val / 127, press = val > 63, deckOf = a => a.endsWith('B') ? 1 : 0;
+  switch(act){
+    case 'xfader': userXfader(v, 'midi'); break;
+    case 'volA': case 'volB': setKnob(deckOf(act), 'vol', v, 'midi'); break;
+    case 'highA': case 'highB': setKnob(deckOf(act), 'high', v, 'midi'); break;
+    case 'midA': case 'midB': setKnob(deckOf(act), 'mid', v, 'midi'); break;
+    case 'lowA': case 'lowB': setKnob(deckOf(act), 'low', v, 'midi'); break;
+    case 'filtA': case 'filtB': setKnob(deckOf(act), 'filt', v, 'midi'); break;
+    case 'master': cfg.vol = v; saveCfg(); $('vol').value = v; if(master) master.gain.value = v; break;
+    case 'browse': {
+      const sel = $('dj-next'), n = sel.options.length; if(!n) break;
+      const step = Math.sign(relOf(val));
+      sel.selectedIndex = Math.max(0, Math.min(n - 1, sel.selectedIndex + step));
+      toast('次の曲：' + sel.options[sel.selectedIndex].text); break;
+    }
+    case 'jogA': case 'jogB': {
+      const dk = decks[deckOf(act)]; if(!dk || !dk.track || dk.el.paused) break;
+      dk.nudge = Math.max(-0.08, Math.min(0.08, dk.nudge + relOf(val) * 0.004));
+      dk.nudgeHold = performance.now() + 1500; break;
+    }
+    default: if(press) runButton(act);
+  }
+}
+async function runButton(act){
+  const deckOf = a => a.endsWith('B') ? 1 : 0;
+  const selected = () => { const id = $('dj-next').value; return id ? tracks.find(x=>x.id===id) : pickNext(curTrack && curTrack.id); };
+  switch(act){
+    case 'playA': case 'playB': {
+      const d = deckOf(act);
+      if(d === cur || cur < 0){ if(cur < 0){ const t = selected(); if(t) await startFresh(t, d); } else await play(); }
+      else if(!X && playing){ const t = selected(); if(t){ await prepare(t, false); toast(`デッキ${'AB'[d]}：${t.title||t.name}（音量0で拍を合わせて再生中）`); } }
+      break;
+    }
+    case 'cueA': case 'cueB': {
+      const d = deckOf(act), dk = decks[d];
+      if(X && X.inc === dk && dk.track){ try{ dk.el.currentTime = dk.track.offset || 0; }catch(e){} setTimeout(()=>{ if(X && X.inc === dk) alignNow(dk, X.out); }, 80); toast(`デッキ${'AB'[d]}を頭出ししました`); }
+      else if(d === cur) toast('再生中のデッキは頭出ししません');
+      break;
+    }
+    case 'loadA': case 'loadB': {
+      const d = deckOf(act), t = selected(); if(!t) break;
+      if(cur < 0 || !playing){ await startFresh(t, d); break; }
+      if(d === cur){ toast('このデッキは再生中です。反対のデッキに読み込んでください'); break; }
+      await prepare(t, false); toast(`デッキ${'AB'[d]}に読み込みました：${t.title||t.name}`); break;
+    }
+    case 'autoMix': await autoNext(X ? X.inc.track : null); break;
+    case 'swapLow': swapLow(); break;
+    case 'measure': measure(false); break;
+    case 'tap': tapRotation(); break;
+    case 'modeToggle': cfg.mix = cfg.mix === 'auto' ? 'manual' : 'auto'; saveCfg(); renderDJ(); toast(cfg.mix === 'auto' ? '自動でつなぐ' : '自分でつなぐ'); break;
+    case 'cancel': cancelPrepared(false); break;
+  }
+  ledUpdate();
+}
+function renderMidi(){
+  if(VIEW) return;
+  const names = midiNames();
+  $('midi-status').textContent = !navigator.requestMIDIAccess ? 'このブラウザはコントローラーに対応していません（MacのChromeで使えます）。画面だけでも操作できます。'
+    : names.length ? `つながっています：${names.join('、')}` + (Object.keys(midiMap).length ? `（${Object.keys(midiMap).length}個の操作を割り当て済み）` : '（まだ割り当てがありません。「割り当てを順番に設定」から始めてください）')
+    : midi ? 'コントローラーが見つかりません。USBでつないで電源を入れてください。' : 'コントローラーはつながっていません。なくても、この画面だけで操作できます。';
+  $('midi-list').innerHTML = ACTIONS.map(([id, label])=>`<div class="mrow ${learning === id ? 'learning' : ''}"><span class="nm">${label}</span><span class="ky">${keyLabel(keyOf(id))}</span>
+    <button data-learn="${id}">${learning === id ? '待機中…' : '学習'}</button><button data-unset="${id}">解除</button></div>`).join('');
+}
+$('midi-list').addEventListener('click', e=>{
+  const b = e.target.closest('button'); if(!b) return;
+  if(b.dataset.learn){ if(!midi) midiConnect(true); wizardIdx = -1; startLearn(b.dataset.learn); }
+  if(b.dataset.unset){ const k = keyOf(b.dataset.unset); if(k){ delete midiMap[k]; saveMidi(); renderMidi(); } }
+});
+$('midi-connect').onclick = ()=>midiConnect(true);
+$('midi-wizard').onclick = async ()=>{ if(!midi) await midiConnect(true); if(!midi) return; wizardStep(0); };
+$('learn-skip').onclick = ()=>{ if(wizardIdx >= 0) wizardStep(wizardIdx + 1); else stopLearn(); };
+$('learn-stop').onclick = stopLearn;
+$('midi-clear').onclick = async ()=>{ if(await ask('コントローラーの割り当てを全部消しますか？')){ midiMap = {}; saveMidi(); renderMidi(); } };
+// ボタンのランプ（試験的）：割り当てたボタンへ同じ信号を送り返す。機種によっては光らない
+function ledUpdate(){
+  if(!midi || !cfg.midiLed) return;
+  const on = {playA: playing && (cur === 0 || (X && X.inc === decks[0])), playB: playing && (cur === 1 || (X && X.inc === decks[1]))};
+  for(const [act, lit] of Object.entries(on)){
+    const k = keyOf(act); if(!k || !k.startsWith('n:')) continue;
+    const [, ch, note] = k.split(':').map(Number);
+    for(const out of midi.outputs.values()){ try{ out.send([0x90 | (ch - 1), note, lit ? 127 : 0]); }catch(e){} }
+  }
+}
+// 許可済みなら、開いたときに自動でつなぐ
+if(!VIEW && navigator.permissions && navigator.requestMIDIAccess){
+  navigator.permissions.query({name:'midi'}).then(p=>{ if(p.state === 'granted') midiConnect(false); }).catch(()=>{});
+}
+renderMidi();
 
 /* ---------- 2画面 ---------- */
 if(VIEW){
@@ -1559,7 +1859,7 @@ $('open-display').onclick = ()=>{
 })();
 
 // 動作確認用の窓口
-window.__stage = {get X(){ return X; }, decks, prepare, go, autoNext, LV, cfg, applyView, beans: ()=>beanArr.map(b=>[b.mode, Math.round(Math.hypot(b.x-200,b.y-200)), Math.round(b.x), Math.round(b.y)]),get tracks(){ return tracks; }, setRpm, fit, analyzeTempo, get deck(){ return cur>=0 ? decks[cur] : null; }, get curTrack(){ return curTrack; }, get playing(){ return playing; }};
+window.__stage = {onMidi: e=>onMidi(e), get midiMap(){ return midiMap; }, startLearn: a=>startLearn(a), userXfader: (v,src)=>userXfader(v,src), setKnob: (d,k,v)=>setKnob(d,k,v,'midi'), get X(){ return X; }, decks, prepare, go, autoNext, LV, cfg, applyView, beans: ()=>beanArr.map(b=>[b.mode, Math.round(Math.hypot(b.x-200,b.y-200)), Math.round(b.x), Math.round(b.y)]),get tracks(){ return tracks; }, setRpm, fit, analyzeTempo, get deck(){ return cur>=0 ? decks[cur] : null; }, get curTrack(){ return curTrack; }, get playing(){ return playing; }};
 })();
 </script>
 </body>
