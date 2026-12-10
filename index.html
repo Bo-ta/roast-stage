@@ -618,7 +618,7 @@ body.console .logp-body{grid-template-columns:minmax(220px,.8fr) 1.4fr minmax(20
         <button class="btn" id="rpm-clear">リセット</button>
         <button class="btn" id="rpm-p">＋1</button>
       </div>
-      <div class="note">マイクはドラムの近くに、スピーカーはマイクから離して置いてください。測っている間も音楽は流れたままです（設定で小さくすることもできます）。</div>
+      <div class="note">マイクはドラムの近くに、スピーカーはマイクから離して置いてください。測っている間も音楽は流れたままです（設定で小さくすることもできます）。音楽が止まっているときにボタンで測ると、測り終わったところで、その回転に合う曲が流れ始めます。</div>
     </section>
 
 
@@ -1793,7 +1793,7 @@ function tempoFromEnvelope(ts, rms){
     return best;
   };
   const fine = i => { const a=ac[i-1], b=ac[i], c=ac[i+1], den=a-2*b+c; return i + (den ? 0.5*(a-c)/den : 0); };
-  const MINP = 0.6, MAXP = 2.6;
+  const MINP = 0.5, MAXP = 2.6;
   const cands = new Set();
   for(let l=15; l<maxLag; l++){
     if(ac[l] > 0.05 && ac[l] >= ac[l-1] && ac[l] >= ac[l+1]){
@@ -1814,6 +1814,35 @@ function tempoFromEnvelope(ts, rms){
   const best = Math.max(...res.map(r=>r.score));
   const pick = res.filter(r=>r.score >= 0.85*best).sort((a,b)=>a.P-b.P)[0];
   return {rpm: Math.round(600/pick.Pr)/10, clarity: pick.score};
+}
+
+// 速く回しているときや、回す速さが変わっている途中は、8秒全体だと刻みがぼやける。
+// 8秒全体に加えて5秒ずつの区間でも調べ、いちばん多くの区間が支持する回転数（その中でいちばん新しい区間の値）を採る。
+// 5秒の区間は回転が少ないと倍・半分に取り違えやすいので、45rpm以上のときだけ使い、8秒全体の倍・半分になる値は外す。
+function rpmFromSound(ts, rms){
+  if(ts.length < 60) return null;
+  const t0 = ts[0], T = (ts[ts.length-1] - t0)/1000;
+  const wins = [[0, T]];
+  if(T >= 7) wins.push([0, 5], [T/2 - 2.5, T/2 + 2.5], [T - 5, T]);
+  const R = [];
+  for(const [a, b] of wins){
+    const i0 = ts.findIndex(t=>t >= t0 + a*1000), i1 = ts.findIndex(t=>t > t0 + b*1000);
+    const sl = i1 < 0 ? [ts.slice(i0), rms.slice(i0)] : [ts.slice(i0, i1), rms.slice(i0, i1)];
+    const r = tempoFromEnvelope(sl[0], sl[1]);
+    if(r) R.push({a, b, full: b - a >= T - 0.01, rpm: r.rpm, clarity: r.clarity});
+  }
+  let V = R.filter(r=>r.clarity >= 0.15 && (r.full || r.rpm >= 45));
+  const full = V.find(r=>r.full);
+  if(full) V = V.filter(r=>r.full || !((r.rpm/full.rpm > 1.8 && r.rpm/full.rpm < 2.2) || (r.rpm/full.rpm > 0.45 && r.rpm/full.rpm < 0.56)));
+  if(!V.length){
+    const bestR = R.slice().sort((x,y)=>y.clarity - x.clarity)[0];
+    return bestR ? {rpm: bestR.rpm, clarity: bestR.clarity, ok: false} : null;
+  }
+  const sup = r => V.filter(o=>Math.abs(o.rpm/r.rpm - 1) < 0.08).reduce((s,o)=>s + o.clarity, 0);
+  const best = Math.max(...V.map(sup));
+  const top = V.filter(r=>sup(r) >= best - 1e-9).sort((x,y)=>y.b - x.b)[0];
+  const late = V.filter(o=>Math.abs(o.rpm/top.rpm - 1) < 0.08).sort((x,y)=>y.b - x.b)[0];
+  return {rpm: late.rpm, clarity: Math.max(...V.filter(o=>Math.abs(o.rpm/top.rpm - 1) < 0.08).map(o=>o.clarity)), ok: true};
 }
 
 let measuring = false, lastMeasureEnd = 0, lastDiag = null;
@@ -1860,10 +1889,10 @@ async function measure(auto){
         try{ src.disconnect(); }catch(e){}
         stream.getTracks().forEach(t=>t.stop());
         try{ if(navigator.audioSession) navigator.audioSession.type = 'playback'; }catch(e){}
-        const r2 = tempoFromEnvelope(ts, rms);
+        const r2 = rpmFromSound(ts, rms);
         lastDiag = {clarity: r2 ? r2.clarity : 0, rpm: r2 ? r2.rpm : null,
           db: levelDb.length ? levelDb.slice().sort((a,b)=>a-b)[levelDb.length>>1] : -160, music: playing && duckTo > 0};
-        resolve(r2 && r2.clarity >= 0.15 ? r2 : null);
+        resolve(r2 && r2.ok ? r2 : null);
       }
     }
     requestAnimationFrame(step);
@@ -1884,6 +1913,8 @@ async function measure(auto){
     const before = st.rpm;
     setRpm(res.rpm, auto ? '音（自動）' : '音');
     if(auto && before) $('rpm-status').textContent += `（前回 ${before} → 今回 ${res.rpm}）`;
+    // ボタンで測ったとき、音楽が止まっていれば、測った回転に合う曲でそのまま流し始める
+    if(!auto && !playing && tracks.some(t=>t.use && t.bpm)){ await play(); if(playing) toast(`${res.rpm} rpm に合わせて再生を始めました`); }
   }
   else if(!auto){
     const why = !d ? '' : d.db < -85 ? '\n\n原因の目安：マイクの音がとても小さいです（' + Math.round(d.db) + 'dB）。別のマイクが選ばれていないか、Macの「サウンド」→「入力」とChromeのマイク設定を確認してください。'
