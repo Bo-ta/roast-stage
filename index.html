@@ -162,6 +162,12 @@ body.display #toast, body.display #learn-box{display:none !important}
 input[type=range]{width:100%;accent-color:var(--ember)}
 input[type=checkbox]{width:22px;height:22px;accent-color:var(--ember)}
 #lib-status{font-size:13px;color:var(--ember2);min-height:18px;margin:6px 0}
+.libbar{position:sticky;top:0;z-index:3;background:var(--panel,#1b130d);padding:8px 0 4px;margin-top:6px}
+.libbar input[type=search]{width:100%;background:#2c1e14;border:1px solid #4a3424;border-radius:10px;padding:9px 10px;font-size:15px;color:var(--cream)}
+.libbar .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.libbar label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
+.libbar select{background:#2c1e14;border:1px solid #4a3424;border-radius:8px;padding:7px 6px;font-size:14px;color:var(--cream)}
+.lib-head{font-size:13px;font-weight:700;color:var(--ember2);margin:12px 0 6px;border-bottom:1px solid #3a2a1e;padding-bottom:3px}
 .trk{border:1px solid #33241a;border-radius:12px;padding:10px;margin-bottom:8px;background:#21160e}
 .trk.now{border-color:var(--ember)}
 .trk.off{opacity:.5}
@@ -597,6 +603,31 @@ body.console .logp-body{grid-template-columns:minmax(220px,.8fr) 1.4fr minmax(20
       </label>
       <div id="lib-status"></div>
       <div class="note">購入した曲や、商用OKの音源を入れてください。曲はこの端末の中だけに保存され、ネットには送りません。テンポは自動で測ります。倍や半分に取り違えたときは「×2」「÷2」で直せます。</div>
+      <div class="libbar">
+        <input type="search" id="lib-q" placeholder="🔍 曲名・アーティストで検索" autocomplete="off">
+        <div class="row2">
+          <label>並べ替え<select id="lib-sort">
+            <option value="bpm">テンポ順（ゆっくり→速い）</option>
+            <option value="bpmd">テンポ順（速い→ゆっくり）</option>
+            <option value="fit">今の回転に合う順</option>
+            <option value="added">取り込んだ順（新しい順）</option>
+            <option value="addedo">取り込んだ順（古い順）</option>
+            <option value="title">曲名順</option>
+            <option value="artist">アーティスト順</option>
+          </select></label>
+          <label>表示<select id="lib-filter">
+            <option value="all">すべて</option>
+            <option value="use">使う曲だけ</option>
+            <option value="off">使わない曲だけ</option>
+            <option value="fav">★ お気に入りだけ</option>
+            <option value="fire">🔥 火の曲だけ</option>
+            <option value="coffee">☕ 珈琲の曲だけ</option>
+            <option value="fitok">今の回転に合う曲だけ</option>
+            <option value="ng">テンポを測れなかった曲</option>
+          </select></label>
+        </div>
+        <div class="note" id="lib-count"></div>
+      </div>
       <div id="lib"></div>
     </section>
   </div>
@@ -1686,9 +1717,58 @@ function esc(s){ return String(s||'').replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&
 function renderLib(){
   if(typeof renderDJ === 'function' && decks) try{ renderDJ(); }catch(e){}
   const box = $('lib');
-  if(!tracks.length){ box.innerHTML = '<div class="note">まだ曲がありません。</div>'; return; }
-  const list = tracks.slice().sort((a,b)=>(a.bpm||999)-(b.bpm||999));
+  if(!tracks.length){ box.innerHTML = '<div class="note">まだ曲がありません。</div>'; $('lib-count').textContent = ''; return; }
+  const list = libList();
+  $('lib-count').textContent = `保存している曲：${tracks.length}曲` + (list.length !== tracks.length ? `（表示中 ${list.length}曲）` : '');
+  if(!list.length){ box.innerHTML = '<div class="note">条件に合う曲がありません。</div>'; return; }
+  let lastHead = null;
   box.innerHTML = list.map(t=>{
+    let head = '';
+    if(LIBV.sort === 'artist'){ const h = (t.artist || '').trim() || 'アーティスト未入力'; if(h !== lastHead){ head = `<div class="lib-head">${esc(h)}</div>`; lastHead = h; } }
+    return head + trkHtml(t);
+  }).join('');
+}
+// 並べ替え・絞り込み・検索（TAKIBIBA Radioと同じ考え方。選んだ並べ替えと表示は記録する）
+const LIBVKEY = 'rotation-lib-view-v1';
+let LIBV = {sort:'bpm', filter:'all'};
+try{ Object.assign(LIBV, JSON.parse(localStorage.getItem(LIBVKEY)) || {}); }catch(e){}
+const jaColl = new Intl.Collator('ja', {sensitivity:'base', numeric:true});
+const normQ = s => String(s || '').normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g, c=>String.fromCharCode(c.charCodeAt(0) - 0x60));
+function libList(){
+  const q = normQ($('lib-q').value).trim().split(/\s+/).filter(Boolean);
+  const F = LIBV.filter;
+  let list = tracks.filter(t=>{
+    if(F === 'use' && !t.use) return false;
+    if(F === 'off' && t.use) return false;
+    if(F === 'fav' && !t.fav) return false;
+    if((F === 'fire' || F === 'coffee') && tagOf(t) !== F) return false;
+    if(F === 'fitok'){ const f = t.bpm && fit(t); if(!f || !f.ok) return false; }
+    if(F === 'ng' && !(t.err && !t.bpm)) return false;
+    if(q.length){ const hay = normQ(`${t.title||''} ${t.name||''} ${t.artist||''} ${t.note||''}`); if(!q.every(w=>hay.includes(w))) return false; }
+    return true;
+  });
+  const ti = t => t.title || t.name || '';
+  const byTitle = (a,b)=>jaColl.compare(ti(a), ti(b));
+  const S = LIBV.sort;
+  const cmp = S === 'bpmd' ? (a,b)=>(b.bpm||-1) - (a.bpm||-1) || byTitle(a,b)
+    : S === 'fit' ? (a,b)=>{ const fa = a.bpm && fit(a), fb = b.bpm && fit(b); return (fa ? fa.d : 99) - (fb ? fb.d : 99) || byTitle(a,b); }
+    : S === 'added' ? (a,b)=>(b.added||0) - (a.added||0)
+    : S === 'addedo' ? (a,b)=>(a.added||0) - (b.added||0)
+    : S === 'title' ? byTitle
+    : S === 'artist' ? (a,b)=>{ const x = (a.artist||'').trim(), y = (b.artist||'').trim(); if(!x !== !y) return x ? -1 : 1; return jaColl.compare(x, y) || byTitle(a,b); }
+    : (a,b)=>(a.bpm||999) - (b.bpm||999) || byTitle(a,b);
+  return list.sort(cmp);
+}
+$('lib-sort').value = LIBV.sort; $('lib-filter').value = LIBV.filter;
+if(!$('lib-sort').value) $('lib-sort').value = LIBV.sort = 'bpm';
+if(!$('lib-filter').value) $('lib-filter').value = LIBV.filter = 'all';
+const saveLibV = () => { try{ localStorage.setItem(LIBVKEY, JSON.stringify(LIBV)); }catch(e){} };
+$('lib-sort').addEventListener('change', ()=>{ LIBV.sort = $('lib-sort').value; saveLibV(); renderLib(); });
+$('lib-filter').addEventListener('change', ()=>{ LIBV.filter = $('lib-filter').value; saveLibV(); renderLib(); });
+let libQTm = null;
+$('lib-q').addEventListener('input', ()=>{ clearTimeout(libQTm); libQTm = setTimeout(renderLib, 120); });
+function trkHtml(t){
+  {
     const f = fit(t);
     const fitTxt = !t.bpm ? (t.err ? '<span class="fit ng">テンポを測れませんでした</span>' : '<span class="fit">解析中…</span>')
       : f ? `<span class="fit ${f.ok?'ok':'ng'}">${kLabel(f.k)}・${f.r>=1?'+':''}${((f.r-1)*100).toFixed(1)}%（→ ${(t.bpm*f.rate).toFixed(1)} BPM）${f.ok?'':'（幅の外）'}</span>` : '';
@@ -1710,7 +1790,7 @@ function renderLib(){
         <button data-a="del">削除</button>
         ${fitTxt}
       </div></div>`;
-  }).join('');
+  }
 }
 $('lib').addEventListener('click', async e=>{
   const b = e.target.closest('button'); if(!b) return;
