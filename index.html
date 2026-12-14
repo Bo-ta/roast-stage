@@ -66,7 +66,7 @@ body.retro #prog i{background:repeating-linear-gradient(90deg,#ff8a3a 0 6px,tran
 #listening{display:none;margin-left:10px;color:var(--ember2);font-size:14px;letter-spacing:0;animation:blink 1s ease-in-out infinite alternate}
 #listening.on{display:inline}
 @keyframes blink{from{opacity:.45}to{opacity:1}}
-#rpm-big{font-size:min(15vw,20vh);font-weight:700;line-height:.9;font-variant-numeric:tabular-nums;color:var(--cream)}
+#rpm-big{font-size:min(13vw,17vh);font-weight:700;line-height:.9;font-variant-numeric:tabular-nums;color:var(--cream)}
 #rpm-unit{font-size:22px;color:var(--muted)}
 #sync-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
 .chip{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:14px;padding:10px 16px}
@@ -76,12 +76,12 @@ body.retro #prog i{background:repeating-linear-gradient(90deg,#ff8a3a 0 6px,tran
 #sync-eq{font-size:26px;color:var(--ember2)}
 #sync-eq.off{color:var(--muted)}
 #now{border-top:1px solid var(--line);padding-top:2vh}
-#now-title{font-size:min(4.2vw,30px);font-weight:700;line-height:1.25;word-break:break-word}
-#now-artist{font-size:18px;color:var(--muted);margin-top:4px}
-#now-tag{display:none;align-self:flex-start;font-size:16px;font-weight:700;padding:5px 14px;border-radius:999px;margin-bottom:10px;letter-spacing:.04em}
+#now-title{font-size:clamp(30px,min(4.6vw,7vh),60px);font-weight:700;line-height:1.25;word-break:break-word}
+#now-artist{font-size:clamp(18px,min(2.2vw,3.3vh),30px);color:var(--muted);margin-top:4px}
+#now-tag{display:none;align-self:flex-start;font-size:clamp(16px,min(1.7vw,2.5vh),22px);font-weight:700;padding:5px 14px;border-radius:999px;margin-bottom:10px;letter-spacing:.04em}
 #now-tag.fire{display:inline-block;background:rgba(232,90,40,.18);color:#ff9a62;border:1px solid rgba(255,120,60,.45)}
 #now-tag.coffee{display:inline-block;background:rgba(160,110,70,.2);color:#e2bf96;border:1px solid rgba(200,150,100,.45)}
-#now-note{font-size:16px;color:var(--cream);opacity:.85;margin-top:8px;line-height:1.5}
+#now-note{font-size:clamp(17px,min(2.2vw,3.3vh),30px);color:var(--cream);opacity:.9;margin-top:10px;line-height:1.5}
 #now-note:empty{display:none}
 #now-next{font-size:15px;color:var(--ember2);margin-top:8px}
 #now-next:empty{display:none}
@@ -92,13 +92,17 @@ body.retro #prog i{background:repeating-linear-gradient(90deg,#ff8a3a 0 6px,tran
 #guide{font-size:16px;color:var(--muted);line-height:1.6}
 @media (orientation:portrait){
   #main{flex-direction:column;gap:3vh}
-  #drum-wrap{width:min(66vw,42vh)}
+  #drum-wrap{width:min(60vw,34vh)}
+  #rpm-big{font-size:min(15vw,12vh)}
   #info{max-width:none;width:100%;align-items:center;text-align:center}
   #rpm-row,#sync-row{justify-content:center}
   #now{width:100%;display:flex;flex-direction:column;align-items:center}
   #now-tag{align-self:center}
   #prog{width:100%}
-  #now-title{font-size:min(6vw,30px)}
+  #now-title{font-size:clamp(28px,6.5vw,56px)}
+  #now-artist{font-size:clamp(18px,3.4vw,30px)}
+  #now-note{font-size:clamp(18px,3.4vw,30px)}
+  #now-tag{font-size:clamp(16px,2.6vw,22px)}
 }
 
 /* ===== 操作ボタン・操作パネル ===== */
