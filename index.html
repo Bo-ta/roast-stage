@@ -716,6 +716,7 @@ body.retro #banner.on #banner-t{animation:bannerBlinkPx 5.2s steps(1,end) forwar
         <button class="btn" id="demo-del" disabled>保存した動画を消す</button>
       </div>
       <div class="set"><span>動画の音もスピーカーから小さく流す</span><input type="checkbox" id="demo-sound"></div>
+      <div class="set" id="demo-vol-row"><span>動画の音の大きさ</span><span style="display:flex;align-items:center;gap:8px;flex:1;justify-content:flex-end"><input type="range" id="demo-vol" min="0" max="200" step="5" value="25" style="width:min(220px,55%);accent-color:var(--ember)"><b id="demo-vol-v" style="min-width:44px;text-align:right;font-variant-numeric:tabular-nums">25%</b></span></div>
       <div class="set"><span>デモ中の記録も焙煎ログに保存する（オフ：ボタンは使えて、保存だけしない）</span><input type="checkbox" id="demo-log"></div>
       <button class="btn pri big" id="demo-go" style="width:100%;margin-top:6px" disabled>デモを始める</button>
       <div class="note" id="demo-status"></div>
@@ -2089,7 +2090,16 @@ function demoNodes(){
   DEMO.out = actx.createGain(); DEMO.out.gain.value = 0;  // スピーカーへ（既定は出さない）
   src.connect(DEMO.tap); src.connect(DEMO.out); DEMO.out.connect(actx.destination);
 }
-function demoSoundApply(){ if(DEMO.out) ramp(DEMO.out.gain, $('demo-sound').checked && DEMO.on ? 0.25 : 0, 0.4); }
+const DEMOVOLKEY = 'rotation-demo-vol-v1';
+function demoVol(){ return (+$('demo-vol').value || 0) / 100; }
+function demoSoundApply(){
+  $('demo-vol-v').textContent = $('demo-vol').value + '%';
+  $('demo-vol-row').style.opacity = $('demo-sound').checked ? 1 : .45;
+  if(DEMO.out) ramp(DEMO.out.gain, $('demo-sound').checked && DEMO.on ? demoVol() : 0, 0.25);
+}
+try{ const sv = JSON.parse(localStorage.getItem(DEMOVOLKEY) || 'null'); if(sv){ if(sv.vol != null) $('demo-vol').value = sv.vol; $('demo-sound').checked = !!sv.on; } }catch(e){}
+$('demo-vol').addEventListener('input', ()=>{ if(!$('demo-sound').checked) $('demo-sound').checked = true; demoSoundApply(); });
+$('demo-vol').addEventListener('change', ()=>{ try{ localStorage.setItem(DEMOVOLKEY, JSON.stringify({vol: +$('demo-vol').value, on: $('demo-sound').checked})); }catch(e){} });
 // 選んだ動画は1本だけ、曲とは別の保存場所（IndexedDB 'roast-stage-demo'）に残す
 function demoDB(){
   return new Promise((res, rej)=>{ const r = indexedDB.open('roast-stage-demo', 1);
@@ -2179,7 +2189,8 @@ function demoStop(){
   document.body.classList.remove('demo-on');
 }
 $('demo-go').onclick = ()=>{ DEMO.on ? demoStop() : demoStart(); };
-$('demo-sound').onchange = demoSoundApply;
+$('demo-sound').onchange = ()=>{ demoSoundApply(); try{ localStorage.setItem(DEMOVOLKEY, JSON.stringify({vol: +$('demo-vol').value, on: $('demo-sound').checked})); }catch(e){} };
+demoSoundApply();
 $('demo-video').addEventListener('pause', ()=>{ DEMO.paused = true; });
 $('demo-video').addEventListener('play', ()=>{ DEMO.paused = false; });
 
