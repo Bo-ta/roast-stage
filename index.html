@@ -716,7 +716,7 @@ body.retro #banner.on #banner-t{animation:bannerBlinkPx 5.2s steps(1,end) forwar
         <button class="btn" id="demo-del" disabled>保存した動画を消す</button>
       </div>
       <div class="set"><span>動画の音もスピーカーから小さく流す</span><input type="checkbox" id="demo-sound"></div>
-      <div class="set"><span>デモ中も焙煎ログに記録する</span><input type="checkbox" id="demo-log"></div>
+      <div class="set"><span>デモ中の記録も焙煎ログに保存する（オフ：ボタンは使えて、保存だけしない）</span><input type="checkbox" id="demo-log"></div>
       <button class="btn pri big" id="demo-go" style="width:100%;margin-top:6px" disabled>デモを始める</button>
       <div class="note" id="demo-status"></div>
     </section>
@@ -2407,8 +2407,7 @@ async function roastStart(){
   ROAST.phase = 'roasting'; ROAST.spinT = 1; ROAST.fireT = 1;
   if(!cfg.timer){ cfg.timer = true; saveCfg(); $('s-timer').checked = true; applyView(); }
   banner('START'); applyPhaseView();
-  if(DEMO.on && !$('demo-log').checked){ if(lgMode !== 'run') toast('デモ中なので焙煎ログには記録しません'); }
-  else if(lgMode !== 'run') lgBegin(); else lgSaveDraft();
+  if(lgMode !== 'run') lgBegin(); else lgSaveDraft();
 }
 function roastFinish(){
   if(rt.running){ rt.acc += Date.now() - rt.start; rt.running = false; }
@@ -2634,6 +2633,7 @@ function lgBegin(){
     events: lgEmpty(), fireLog: [], rotationLog: [], roastedWeight: null, coolingMinutes: null, notes: '', restDays: null,
     cupping: {acidity:null, sweetness:null, bitterness:null, body:null}, createdAt: new Date().toISOString(), app: 'rotation'
   };
+  if(DEMO.on) lgCur.demo = true;
   if(st.rpm) lgCur.rotationLog.push({sec: 0, rpm: st.rpm, ...(String(st.src).startsWith('音') ? {src:'mic'} : {})});
   lgShow('run'); lgSaveDraft();
 }
@@ -2647,6 +2647,9 @@ function lgEnd(){
   const h = $('lg-plan-hint');
   h.textContent = !lgLinked() ? '焙煎計画とはまだ共有していません（この端末に保存します）' : bean ? `焙煎計画の「${bean.name}」に記録されます` : `「${lgCur.beanType || '未入力'}」は焙煎計画の豆リストにないため送れません`;
   h.className = 'lg-hint ' + (lgLinked() && bean ? 'ok' : 'warn');
+  const nosave = lgCur.demo && !$('demo-log').checked;
+  $('lg-save').textContent = nosave ? '閉じる（デモなので保存しません）' : '記録を保存';
+  if(nosave){ $('lg-toplan').checked = false; $('lg-toplan').disabled = true; h.textContent = 'デモの記録です。保存せずに閉じます（デモの欄で保存するように変えられます）'; h.className = 'lg-hint'; }
   lgShow('after'); lgSaveDraft();
 }
 function lgMark(k){
@@ -2680,6 +2683,12 @@ function lgRotation(rpm, src){
 }
 function lgCommit(){
   if(!lgCur) return;
+  if(lgCur.demo && !$('demo-log').checked){
+    toast('デモの記録は保存せずに閉じました');
+    $('lg-save').textContent = '記録を保存';
+    lgCur = null; lgSaveDraft(); lgSetupDefaults(); lgShow('setup'); return;
+  }
+  if(lgCur.demo) delete lgCur.demo;
   lgCur.roastedWeight = $('lg-roasted').value ? parseFloat($('lg-roasted').value) : null;
   lgCur.coolingMinutes = $('lg-cool').value ? parseFloat($('lg-cool').value) : null;
   lgCur.notes = $('lg-notes').value.trim();
