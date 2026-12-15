@@ -2432,7 +2432,8 @@ const LG_SYNCKEY = 'takibist-roast-sync-v1', LG_LINKKEY = 'roast-log-plan-link-v
 const LG_FN = 'roast-plan-data.json', LG_LOGFN = 'roast-log-sessions.json', LG_DESC = 'TAKIBIST 焙煎計画 同期データ';
 const LG_EVL = {yellowing:'黄変', foxColor:'狐色', sweetAroma:'甘い香り', crack1Start:'1ハゼ開始', crack1End:'1ハゼ終了', crack2Start:'2ハゼ開始', crack2End:'2ハゼ終了', finish:'終了'};
 const LG_FIRE = {add:'薪追加', reduce:'薪間引き'};
-let lgSessions = [], lgCur = null, lgMode = 'setup';        // setup / run / after
+let lgSessions = [], lgCur = null, lgMode = 'setup';
+const lgSeq = new Map(); let lgSeqN = 0;   // 同じ秒に押した記録の順番（画面の並びだけに使う）        // setup / run / after
 const lgUid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,8);
 const lgToday = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
 const lgEmpty = () => ({yellowing:null, foxColor:null, sweetAroma:null, crack1Start:null, crack1End:null, crack2Start:null, crack2End:null, finish:null});
@@ -2603,11 +2604,12 @@ function lgRenderList(){
   const box = $('lg-list');
   if(!lgCur){ box.innerHTML = '<div class="note">STARTを押すと記録が始まります</div>'; return; }
   const it = [];
-  for(const [k, lab] of Object.entries(LG_EVL)) if(lgCur.events[k] != null) it.push({sec: lgCur.events[k], lab});
-  lgCur.fireLog.forEach(f=>it.push({sec: f.sec, lab: LG_FIRE[f.type]}));
-  lgCur.rotationLog.forEach(r=>it.push({sec: r.sec, lab: `回転 約${r.rpm}rpm${r.src === 'mic' ? '（音）' : ''}`}));
-  it.sort((a,b)=>a.sec - b.sec);
+  for(const [k, lab] of Object.entries(LG_EVL)) if(lgCur.events[k] != null) it.push({sec: lgCur.events[k], lab, q: lgSeq.get(k) || 0});
+  lgCur.fireLog.forEach(f=>it.push({sec: f.sec, lab: LG_FIRE[f.type], q: lgSeq.get(f) || 0}));
+  lgCur.rotationLog.forEach(r=>it.push({sec: r.sec, lab: `回転 約${r.rpm}rpm${r.src === 'mic' ? '（音）' : ''}`, q: lgSeq.get(r) || 0}));
+  it.sort((a,b)=>a.sec - b.sec || a.q - b.q);   // 同じ秒なら押した順
   box.innerHTML = it.length ? it.map(e=>`<div class="lg-item"><span>${e.lab}</span><b>${lgFmt(e.sec)}</b></div>`).join('') : '<div class="note">まだ記録はありません</div>';
+  box.scrollTop = box.scrollHeight;   // いちばん新しい記録が見えるように、下までスクロール（古い記録は上に隠れる）
 }
 function lgRenderRecent(){
   const list = lgSessions.slice().sort((a,b)=>(b.createdAt || '').localeCompare(a.createdAt || '')).slice(0, 6);
@@ -2655,14 +2657,14 @@ function lgEnd(){
 function lgMark(k){
   if(!lgCur || lgMode !== 'run') return;
   if(lgCur.events[k] != null){ toast(`${LG_EVL[k]}はもう記録済みです（${lgFmt(lgCur.events[k])}）`); return; }
-  lgCur.events[k] = lgEl(); toast(`${LG_EVL[k]}　${lgFmt(lgCur.events[k])}`);
+  lgCur.events[k] = lgEl(); lgSeq.set(k, ++lgSeqN); toast(`${LG_EVL[k]}　${lgFmt(lgCur.events[k])}`);
   lgRenderRun(); lgRenderList(); lgSaveDraft();
 }
 function lgCrack(n){
   if(!lgCur || lgMode !== 'run') return;
   const sK = 'crack' + n + 'Start', eK = 'crack' + n + 'End', ev = lgCur.events;
-  if(ev[sK] == null){ ev[sK] = lgEl(); toast(`${n}ハゼ開始　${lgFmt(ev[sK])}`); banner(n === 1 ? '1st CRACK' : '2nd CRACK'); }
-  else if(ev[eK] == null){ ev[eK] = lgEl(); toast(`${n}ハゼ終了　${lgFmt(ev[eK])}`); }
+  if(ev[sK] == null){ ev[sK] = lgEl(); lgSeq.set(sK, ++lgSeqN); toast(`${n}ハゼ開始　${lgFmt(ev[sK])}`); banner(n === 1 ? '1st CRACK' : '2nd CRACK'); }
+  else if(ev[eK] == null){ ev[eK] = lgEl(); lgSeq.set(eK, ++lgSeqN); toast(`${n}ハゼ終了　${lgFmt(ev[eK])}`); }
   else { toast(`${n}ハゼは記録済みです`); return; }
   lgRenderRun(); lgRenderList(); lgSaveDraft();
 }
@@ -2673,12 +2675,12 @@ function lgCancelCrack(n){
 }
 function lgFireLog(type){
   if(!lgCur || lgMode !== 'run') return;
-  lgCur.fireLog.push({sec: lgEl(), type}); toast(`${LG_FIRE[type]}　${lgFmt(lgEl())}`);
+  const fe = {sec: lgEl(), type}; lgCur.fireLog.push(fe); lgSeq.set(fe, ++lgSeqN); toast(`${LG_FIRE[type]}　${lgFmt(lgEl())}`);
   lgRenderList(); lgSaveDraft();
 }
 function lgRotation(rpm, src){
   if(!lgCur || lgMode !== 'run' || !rpm) return;
-  lgCur.rotationLog.push({sec: lgEl(), rpm, ...(String(src).startsWith('音') ? {src:'mic'} : {})});
+  const re = {sec: lgEl(), rpm, ...(String(src).startsWith('音') ? {src:'mic'} : {})}; lgCur.rotationLog.push(re); lgSeq.set(re, ++lgSeqN);
   lgRenderList(); lgSaveDraft();
 }
 function lgCommit(){
