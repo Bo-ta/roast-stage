@@ -2172,6 +2172,7 @@ async function demoStart(){
 }
 function demoStop(){
   const v = $('demo-video'); v.pause();
+  try{ v.currentTime = 0; }catch(e){}   // 次のデモは動画の最初から
   DEMO.on = false; demoSoundApply();
   $('demo-go').textContent = 'デモを始める'; $('demo-go').classList.add('pri');
   $('demo-status').textContent = 'デモを終えました。回転はマイクやタップで測る状態に戻りました。';
