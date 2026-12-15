@@ -704,6 +704,22 @@ body.retro #banner.on #banner-t{animation:bannerBlinkPx 5.2s steps(1,end) forwar
     </section>
 
 
+
+    <section class="panel" id="demo-panel">
+      <h2>デモ（焙煎の動画の音で動かす）</h2>
+      <div class="note" style="margin-top:0">焙煎中に撮った動画（または録音）を選ぶと、マイクの代わりにその音から回転を測り、本番と同じように曲を選んで流します。焙煎していないときの見せ方の確認や練習に使えます。</div>
+      <label class="btn" style="display:block;text-align:center;margin-top:6px">焙煎の動画を選ぶ<input type="file" id="demo-file" accept="video/*,audio/*" style="display:none"></label>
+      <video id="demo-video" playsinline loop style="display:none;width:100%;border-radius:10px;margin-top:8px;background:#000"></video>
+      <div class="note" id="demo-name"></div>
+      <div class="grid2" style="margin-top:6px">
+        <button class="btn" id="demo-win" disabled>動画を別窓で開く</button>
+        <button class="btn" id="demo-del" disabled>保存した動画を消す</button>
+      </div>
+      <div class="set"><span>動画の音もスピーカーから小さく流す</span><input type="checkbox" id="demo-sound"></div>
+      <div class="set"><span>デモ中も焙煎ログに記録する</span><input type="checkbox" id="demo-log"></div>
+      <button class="btn pri big" id="demo-go" style="width:100%;margin-top:6px" disabled>デモを始める</button>
+      <div class="note" id="demo-status"></div>
+    </section>
     <section class="panel">
       <h2>お客さん向けの画面（2画面）</h2>
       <button class="btn" id="open-display" style="width:100%">表示用の画面を別のウィンドウで開く</button>
@@ -1982,6 +1998,7 @@ async function measure(auto){
   ensureAudio();
   const btn = $('measure'), label = btn.textContent;
   let stream;
+  if(DEMO.on){ stream = null; } else
   try{
     try{ if(navigator.audioSession) navigator.audioSession.type = 'play-and-record'; }catch(e){}
     stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false}});
@@ -1992,10 +2009,10 @@ async function measure(auto){
     return;
   }
   // スピーカーとマイクが離れていれば、音楽は流したままで測れる（エコーキャンセルは豆の音まで消すので使わない）
-  const ducked = playing && cfg.duckMode !== 'keep';
+  const ducked = !DEMO.on && playing && cfg.duckMode !== 'keep';
   const duckTo = ducked ? Number(cfg.duckMode) || 0 : 1;
   if(ducked) ramp(duck.gain, Math.max(0.0001, duckTo), 0.6);
-  const src = actx.createMediaStreamSource(stream);
+  const src = DEMO.on ? DEMO.tap : actx.createMediaStreamSource(stream);
   const an = actx.createAnalyser(); an.fftSize = 1024; an.smoothingTimeConstant = 0;
   src.connect(an);
   const spec = new Float32Array(an.frequencyBinCount), binHz = actx.sampleRate/an.fftSize;
@@ -2017,8 +2034,8 @@ async function measure(auto){
       levelDb.push(db);
       if(el < DUR) requestAnimationFrame(step);
       else{
-        try{ src.disconnect(); }catch(e){}
-        stream.getTracks().forEach(t=>t.stop());
+        try{ if(DEMO.on) src.disconnect(an); else src.disconnect(); }catch(e){}
+        if(stream) stream.getTracks().forEach(t=>t.stop());
         try{ if(navigator.audioSession) navigator.audioSession.type = 'playback'; }catch(e){}
         const r2 = rpmFromSound(ts, rms);
         lastDiag = {clarity: r2 ? r2.clarity : 0, rpm: r2 ? r2.rpm : null,
@@ -2031,7 +2048,7 @@ async function measure(auto){
   if(ducked) ramp(duck.gain, 1, 1.2);
   btn.textContent = label; $('level-i').style.width = '0%';
   measuring = false; lastMeasureEnd = Date.now(); $('listening').classList.remove('on');
-  if(res && playing && st.rpm){
+  if(res && playing && st.rpm && !DEMO.on){
     // 音楽がまだ聞こえていると、曲の細かい刻みに引っぱられて「倍」や「半分」に取り違えやすい。
     // ドラムの速さが一度に倍や半分に変わることはまずないので、そう見えたら前の回転に近い方へ直す
     const r = res.rpm / st.rpm;
@@ -2043,11 +2060,12 @@ async function measure(auto){
   $('rpm-status').dataset.diag = d ? `はっきりさ ${d.clarity.toFixed(2)}（0.15以上で判定）／音量 ${Math.round(d.db)}dB` : '';
   if(res){
     const before = st.rpm;
-    setRpm(res.rpm, auto ? '音（自動）' : '音');
+    setRpm(res.rpm, DEMO.on ? 'デモ動画の音' : auto ? '音（自動）' : '音');
     if(auto && before) $('rpm-status').textContent += `（前回 ${before} → 今回 ${res.rpm}）`;
     // ボタンで測ったとき、音楽が止まっていれば、測った回転に合う曲でそのまま流し始める
     if(!auto && !playing && tracks.some(t=>t.use && t.bpm)){ await play(); if(playing) toast(`${res.rpm} rpm に合わせて再生を始めました`); }
   }
+  else if(!auto && DEMO.on){ toast('動画の音から回転をうまく拾えませんでした。続けて測り直します'); }
   else if(!auto){
     const why = !d ? '' : d.db < -85 ? '\n\n原因の目安：マイクの音がとても小さいです（' + Math.round(d.db) + 'dB）。別のマイクが選ばれていないか、Macの「サウンド」→「入力」とChromeのマイク設定を確認してください。'
       : d.music ? '\n\n原因の目安：豆の音と音楽が混ざっている可能性があります（はっきりさ ' + d.clarity.toFixed(2) + '）。マイクをドラムに近づけ、スピーカーから離してください。それでも拾えないときは、設定の「測っている間の音楽」を「小さく」にしてください。'
@@ -2055,9 +2073,113 @@ async function measure(auto){
     await say('回転をうまく拾えませんでした。もう一度お試しください。タップでも測れます。' + why);
   }
 }
+/* ---------- デモ：焙煎の動画の音で動かす ---------- */
+const DEMO = {on:false, url:null, tap:null, out:null, paused:false};
+function demoNodes(){
+  if(DEMO.tap) return;
+  ensureAudio();
+  const v = $('demo-video'), src = actx.createMediaElementSource(v);
+  DEMO.tap = actx.createGain();                       // 回転を測るための分岐（音楽とは混ざらない）
+  DEMO.out = actx.createGain(); DEMO.out.gain.value = 0;  // スピーカーへ（既定は出さない）
+  src.connect(DEMO.tap); src.connect(DEMO.out); DEMO.out.connect(actx.destination);
+}
+function demoSoundApply(){ if(DEMO.out) ramp(DEMO.out.gain, $('demo-sound').checked && DEMO.on ? 0.25 : 0, 0.4); }
+// 選んだ動画は1本だけ、曲とは別の保存場所（IndexedDB 'roast-stage-demo'）に残す
+function demoDB(){
+  return new Promise((res, rej)=>{ const r = indexedDB.open('roast-stage-demo', 1);
+    r.onupgradeneeded = ()=>r.result.createObjectStore('v');
+    r.onsuccess = ()=>res(r.result); r.onerror = ()=>rej(r.error); });
+}
+async function demoDBdo(mode, fn){
+  const db = await demoDB();
+  return new Promise((res, rej)=>{ const tx = db.transaction('v', mode), q = fn(tx.objectStore('v'));
+    tx.oncomplete = ()=>{ db.close(); res(q && q.result); }; tx.onerror = tx.onabort = ()=>{ db.close(); rej(tx.error); }; });
+}
+const mb = n => n >= 1073741824 ? (n/1073741824).toFixed(1) + 'GB' : Math.max(1, Math.round(n/1048576)) + 'MB';
+function demoSet(blob, name, saved){
+  if(DEMO.on) demoStop();
+  if(DEMO.url) URL.revokeObjectURL(DEMO.url);
+  DEMO.url = URL.createObjectURL(blob); DEMO.isAudio = (blob.type || '').startsWith('audio');
+  const v = $('demo-video'); v.src = DEMO.url; v.style.display = DEMO.isAudio ? 'none' : '';
+  $('demo-name').textContent = name + '（' + mb(blob.size) + '）' + (saved ? '　保存済み' : '');
+  $('demo-go').disabled = false; $('demo-win').disabled = DEMO.isAudio; $('demo-del').disabled = !saved;
+  demoWinRefresh();
+}
+$('demo-file').addEventListener('change', async e=>{
+  const f = e.target.files[0]; e.target.value = ''; if(!f) return;
+  demoSet(f, f.name, false);
+  $('demo-status').textContent = '動画を保存しています…';
+  try{
+    try{ if(navigator.storage && navigator.storage.persist) await navigator.storage.persist(); }catch(e2){}
+    await demoDBdo('readwrite', os=>os.put({blob: f, name: f.name, at: Date.now()}, 'video'));
+    $('demo-name').textContent = f.name + '（' + mb(f.size) + '）　保存済み'; $('demo-del').disabled = false;
+    $('demo-status').textContent = '保存しました。次に開いたときも、この動画でデモができます。';
+  }catch(err){
+    $('demo-status').textContent = '保存できませんでした（空き容量が足りない可能性があります）。この動画は、今開いているあいだだけ使えます。';
+  }
+});
+$('demo-del').onclick = async ()=>{
+  if(!await ask('保存したデモ用の動画を消しますか？（元の動画ファイルは消えません）')) return;
+  if(DEMO.on) demoStop();
+  try{ await demoDBdo('readwrite', os=>os.delete('video')); }catch(e){}
+  const v = $('demo-video'); v.removeAttribute('src'); v.load(); v.style.display = 'none';
+  if(DEMO.url) URL.revokeObjectURL(DEMO.url); DEMO.url = null;
+  $('demo-name').textContent = ''; $('demo-go').disabled = true; $('demo-win').disabled = true; $('demo-del').disabled = true;
+  $('demo-status').textContent = '保存した動画を消しました。';
+  demoWinRefresh();
+};
+if(!VIEW) demoDBdo('readonly', os=>os.get('video')).then(r=>{ if(r && r.blob && !DEMO.url) demoSet(r.blob, r.name || 'デモの動画', true); }).catch(()=>{});
+
+// 動画を別窓に映す（音は出さず、操作画面で流している動画の映像をそのまま映すので、ずれない）
+let demoWin = null;
+function demoWinRefresh(){
+  if(!demoWin || demoWin.closed) return;
+  const wv = demoWin.document.getElementById('v'); if(!wv) return;
+  const v = $('demo-video');
+  try{ wv.srcObject = (v.src && !DEMO.isAudio) ? (v.captureStream ? v.captureStream() : null) : null; wv.play().catch(()=>{}); }catch(e){}
+  demoWin.document.getElementById('msg').style.display = wv.srcObject ? 'none' : '';
+}
+$('demo-win').onclick = ()=>{
+  if(demoWin && !demoWin.closed){ demoWin.focus(); demoWinRefresh(); return; }
+  demoWin = window.open('', 'rotation-demo-video', 'width=960,height=560');
+  if(!demoWin){ say('別窓を開けませんでした。Chromeのポップアップの許可を確認してください。'); return; }
+  demoWin.document.write(`<!doctype html><html lang="ja"><head><meta charset="utf-8"><title>TAKIBIBA Rotation — デモの動画</title>
+<style>html,body{margin:0;height:100%;background:#000}video{width:100%;height:100%;object-fit:contain;display:block}
+#msg{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:#cbb;font:16px system-ui;text-align:center;line-height:1.7}
+#hint{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);color:#ddd;background:rgba(0,0,0,.55);padding:6px 14px;border-radius:999px;font:13px system-ui;transition:opacity 1s}</style></head>
+<body><video id="v" muted playsinline autoplay></video><div id="msg">操作画面で「デモを始める」と、ここに動画が映ります</div><div id="hint">クリックすると全画面になります</div>
+<script>document.body.onclick=()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})};setTimeout(()=>document.getElementById('hint').style.opacity=0,4000)<\/script></body></html>`);
+  demoWin.document.close();
+  setTimeout(demoWinRefresh, 100);
+};
+async function demoStart(){
+  const v = $('demo-video'); if(!v.src) return;
+  demoNodes();
+  try{ await actx.resume(); }catch(e){}
+  try{ await v.play(); }catch(e){ await say('動画を再生できませんでした。MacのChromeで再生できる形式（MP4・MOVなど）か確認してください。'); return; }
+  DEMO.on = true; DEMO.paused = false; demoSoundApply(); demoWinRefresh();
+  $('demo-go').textContent = 'デモを終える'; $('demo-go').classList.remove('pri');
+  $('demo-status').textContent = 'デモ中：動画の音から回転を測り続けています（約10秒ごと）。止めると、マイクでの測定に戻ります。';
+  document.body.classList.add('demo-on');
+  toast('デモを始めました：動画の音で回転を測ります');
+  if(!measuring) measure(false);
+}
+function demoStop(){
+  const v = $('demo-video'); v.pause();
+  DEMO.on = false; demoSoundApply();
+  $('demo-go').textContent = 'デモを始める'; $('demo-go').classList.add('pri');
+  $('demo-status').textContent = 'デモを終えました。回転はマイクやタップで測る状態に戻りました。';
+  document.body.classList.remove('demo-on');
+}
+$('demo-go').onclick = ()=>{ DEMO.on ? demoStop() : demoStart(); };
+$('demo-sound').onchange = demoSoundApply;
+$('demo-video').addEventListener('pause', ()=>{ DEMO.paused = true; });
+$('demo-video').addEventListener('play', ()=>{ DEMO.paused = false; });
+
 // 自動で測り直す
 setInterval(()=>{
-  if(cfg.autoMeasure && cfg.auto > 0 && ROAST.phase !== 'finished' && playing && !measuring && Date.now() - Math.max(lastMeasureEnd, st.at) > cfg.auto*60000) measure(true);
+  if(DEMO.on && !measuring && !DEMO.paused && Date.now() - lastMeasureEnd > 2000) measure(true);
+  else if(cfg.autoMeasure && cfg.auto > 0 && ROAST.phase !== 'finished' && playing && !measuring && Date.now() - Math.max(lastMeasureEnd, st.at) > cfg.auto*60000) measure(true);
   if(st.rpm) renderRpm();
 }, 5000);
 
@@ -2279,7 +2401,8 @@ async function roastStart(){
   ROAST.phase = 'roasting'; ROAST.spinT = 1; ROAST.fireT = 1;
   if(!cfg.timer){ cfg.timer = true; saveCfg(); $('s-timer').checked = true; applyView(); }
   banner('START'); applyPhaseView();
-  if(lgMode !== 'run') lgBegin(); else lgSaveDraft();
+  if(DEMO.on && !$('demo-log').checked){ if(lgMode !== 'run') toast('デモ中なので焙煎ログには記録しません'); }
+  else if(lgMode !== 'run') lgBegin(); else lgSaveDraft();
 }
 function roastFinish(){
   if(rt.running){ rt.acc += Date.now() - rt.start; rt.running = false; }
