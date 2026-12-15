@@ -755,7 +755,7 @@ body.retro #banner.on #banner-t{animation:bannerBlinkPx 5.2s steps(1,end) forwar
       <div class="set"><span>手動でも低音を自動で入れ替える</span><input type="checkbox" id="s-lowauto"></div>
       <div class="set"><span>シンプルなフェードの長さ</span><select id="s-fade"><option value="3">3秒</option><option value="6">6秒</option><option value="10">10秒</option><option value="15">15秒</option></select></div>
       <div class="set"><span>曲の変わり目で測り直す</span><input type="checkbox" id="s-change"></div>
-      <div class="set"><span>曲の途中でも測り直す</span><select id="s-auto"><option value="0">しない</option><option value="1">1分ごと</option><option value="2">2分ごと</option><option value="3">3分ごと</option><option value="5">5分ごと</option></select></div>
+      <div class="set"><span>曲の途中でも測り直す</span><select id="s-auto"><option value="0">しない</option><option value="0.5">30秒ごと</option><option value="1">1分ごと</option><option value="2">2分ごと</option><option value="3">3分ごと</option><option value="5">5分ごと</option></select></div>
       <div class="set"><span>測っている間の音楽</span><select id="s-duckmode"><option value="keep">流し続ける</option><option value="0.55">少しだけ小さく（55%）</option><option value="0.3">小さく（30%）</option><option value="0.12">かなり小さく（12%）</option><option value="0">止める</option></select></div>
       <div class="set"><span>テンポフェーダーの幅</span><select id="s-temporange"><option value="8">±8%</option><option value="16">±16%</option><option value="24">±24%</option></select></div>
       <div class="set"><span>コントローラーのテンポフェーダーの向きを反対にする</span><input type="checkbox" id="s-tempoinv"></div>
@@ -2063,7 +2063,13 @@ async function measure(auto){
     setRpm(res.rpm, DEMO.on ? 'デモ動画の音' : auto ? '音（自動）' : '音');
     if(auto && before) $('rpm-status').textContent += `（前回 ${before} → 今回 ${res.rpm}）`;
     // ボタンで測ったとき、音楽が止まっていれば、測った回転に合う曲でそのまま流し始める
-    if(!auto && !playing && tracks.some(t=>t.use && t.bpm)){ await play(); if(playing) toast(`${res.rpm} rpm に合わせて再生を始めました`); }
+    // デモ中は、最初の測定がうまくいかず2回目以降（自動の測り直し）で回転が分かった場合も、一度だけ自動で流し始める
+    const demoKick = DEMO.on && !DEMO.started;
+    if((!auto || demoKick) && !playing && tracks.some(t=>t.use && t.bpm)){
+      if(DEMO.on) DEMO.started = true;
+      await play(); if(playing) toast(`${res.rpm} rpm に合わせて再生を始めました`);
+    }
+    else if(DEMO.on && playing) DEMO.started = true;
   }
   else if(!auto && DEMO.on){ toast('動画の音から回転をうまく拾えませんでした。続けて測り直します'); }
   else if(!auto){
@@ -2157,7 +2163,7 @@ async function demoStart(){
   demoNodes();
   try{ await actx.resume(); }catch(e){}
   try{ await v.play(); }catch(e){ await say('動画を再生できませんでした。MacのChromeで再生できる形式（MP4・MOVなど）か確認してください。'); return; }
-  DEMO.on = true; DEMO.paused = false; demoSoundApply(); demoWinRefresh();
+  DEMO.on = true; DEMO.paused = false; DEMO.started = false; demoSoundApply(); demoWinRefresh();
   $('demo-go').textContent = 'デモを終える'; $('demo-go').classList.remove('pri');
   $('demo-status').textContent = 'デモ中：動画の音から回転を測り続けています（約10秒ごと）。止めると、マイクでの測定に戻ります。';
   document.body.classList.add('demo-on');
